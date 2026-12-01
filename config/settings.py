@@ -17,6 +17,9 @@ INSTALLED_APPS = [
     "rest_framework",
     "rest_framework_simplejwt.token_blacklist",
     "users",
+    "sources",
+    "knowledge",
+    "ai",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -45,6 +48,7 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
     "DEFAULT_THROTTLE_RATES": {
+        "source_process": env("AI_PROCESS_RATE", default="10/hour"),
         "register": "5/hour", "login": "10/minute", "refresh": "30/minute", "logout": "30/minute",
     },
     "NUM_PROXIES": 0,
@@ -69,3 +73,21 @@ SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
+
+# Private uploads have no public MEDIA_URL or development serving route.
+PRIVATE_SOURCE_ROOT = Path(env("PRIVATE_SOURCE_ROOT", default=str(BASE_DIR / "private_uploads")))
+SOURCE_MAX_UPLOAD_BYTES = env.int("SOURCE_MAX_UPLOAD_BYTES", default=10 * 1024 * 1024)
+FILE_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
+
+OPENAI_API_KEY = env("OPENAI_API_KEY", default="")
+OPENAI_MODEL = env("OPENAI_MODEL", default="")
+AI_REQUEST_TIMEOUT = env.float("AI_REQUEST_TIMEOUT", default=30)
+AI_MAX_OUTPUT_TOKENS = env.int("AI_MAX_OUTPUT_TOKENS", default=8000)
+AI_MAX_RETRIES = env.int("AI_MAX_RETRIES", default=1)
+AI_MAX_SOURCE_LENGTH = env.int("AI_MAX_SOURCE_LENGTH", default=30000)
+# A stale attempt can be reclaimed by POST /process/. Tokens fence out old workers.
+AI_PROCESSING_LEASE_SECONDS = env.int("AI_PROCESSING_LEASE_SECONDS", default=600)
+if (AI_REQUEST_TIMEOUT <= 0 or AI_MAX_RETRIES < 0 or AI_MAX_RETRIES > 5
+        or AI_MAX_SOURCE_LENGTH < 1 or AI_MAX_OUTPUT_TOKENS < 1
+        or AI_PROCESSING_LEASE_SECONDS <= (AI_MAX_RETRIES + 1) * AI_REQUEST_TIMEOUT + 60):
+    raise ValueError("Invalid AI limits or processing lease too short for request retry budget.")
