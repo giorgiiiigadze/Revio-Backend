@@ -1,4 +1,6 @@
 from datetime import timedelta
+import sys
+from django.core.exceptions import ImproperlyConfigured
 from pathlib import Path
 
 import environ
@@ -49,7 +51,8 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
     "DEFAULT_THROTTLE_RATES": {
-        "exercise_generate": "10/hour",
+        "exercise_generate": env("AI_EXERCISE_RATE", default="10/hour"),
+        "source_create": env("SOURCE_CREATE_RATE", default="30/hour"),
         "source_process": env("AI_PROCESS_RATE", default="10/hour"),
         "register": "5/hour", "login": "10/minute", "refresh": "30/minute", "logout": "30/minute",
     },
@@ -99,3 +102,18 @@ EXERCISE_TYPES = ('multiple_choice', 'flashcard', 'fill_in_blank', 'active_recal
 EXERCISES_PER_TYPE = env.int('EXERCISES_PER_TYPE', default=1)
 if not 1 <= EXERCISE_BATCH_SIZE <= 5 or not 1 <= EXERCISES_PER_TYPE <= 4:
     raise ValueError('Invalid exercise generation limits.')
+
+
+# A shared cache is mandatory outside development and isolated test runs.
+REDIS_URL = env('REDIS_URL', default='')
+if REDIS_URL:
+    CACHES = {'default': {'BACKEND': 'django.core.cache.backends.redis.RedisCache', 'LOCATION': REDIS_URL,
+                         'KEY_PREFIX': 'revio'}}
+elif DEBUG or 'test' in sys.argv:
+    CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
+else:
+    raise ImproperlyConfigured('REDIS_URL is required in production for shared rate limiting.')
+SOURCE_USER_MAX_BYTES = env.int('SOURCE_USER_MAX_BYTES', default=100 * 1024 * 1024)
+SOURCE_USER_MAX_COUNT = env.int('SOURCE_USER_MAX_COUNT', default=1000)
+if SOURCE_USER_MAX_BYTES < 1 or SOURCE_USER_MAX_COUNT < 1:
+    raise ImproperlyConfigured('Source quotas must be positive.')

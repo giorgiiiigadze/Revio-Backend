@@ -16,7 +16,7 @@ from ai.services import llm
 from ai.services.knowledge_generation import terms
 from ai.services.source_evidence import source_passages
 from exercises.models import Exercise
-from exercises.validators import question_key, validate_generated_presentation
+from exercises.validators import exercise_key, validate_generated_presentation
 from sources.models import SourceMaterial
 
 
@@ -93,7 +93,7 @@ def generate_for_source(source_id, user):
                 hashes = set()
                 for data in row.exercises:
                     validate_generated_presentation(data.model_dump())
-                    key = question_key(data.question)
+                    key = exercise_key(data.exercise_type, data.question, data.content.model_dump())
                     if key in hashes or Exercise.objects.filter(concept_id=row.concept_id, question_hash=key).exists():
                         raise GenerationError('AI returned duplicate exercises.', 502)
                     hashes.add(key)

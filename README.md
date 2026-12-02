@@ -416,3 +416,60 @@ response parsing. Application-level validation, transactions, ownership scoping,
 duplicate detection, and retry protection remain in place. Other provider errors
 or semantic content mistakes can still occur; these changes do not guarantee
 every generated exercise is educationally correct.
+
+
+## Audit reliability and resource protection updates
+
+Install dependencies (`.venv/bin/pip install -r requirements.txt`), back up the
+production database, and run `.venv/bin/python manage.py migrate` during a maintenance
+window. No migration was applied to the existing development/application database
+by this implementation. Test migrations use disposable PostgreSQL only.
+
+`exercises.0002_exercise_identity` rebuilds question_hash using NFKC normalization,
+case folding and whitespace collapse. Identity includes type and question; blanks
+also include the sentence, choices include sorted option text (not IDs/order).
+Flashcards and recall use their type/question because they have empty public content.
+The migration freezes this algorithm, checks collisions before updates and aborts
+atomically on conflicts without deleting records. Reverse migration likewise aborts
+if newer data cannot fit the old question-only uniqueness constraint. Exercise IDs,
+answers and user data are retained. A maintenance window avoids mixing old and new
+hash algorithms while workers write.
+
+`sources.0004_source_input_bytes` backfills the byte cost of original raw text, URL
+and uploaded file. Legacy files must be accessible; missing/unreadable files stop
+migration rather than silently undercounting. This quota measures retained input,
+not generated knowledge/extracted text, database overhead, or abandoned files.
+
+Production (`DJANGO_DEBUG=False`) requires `REDIS_URL`, e.g.
+`redis://redis:6379/0`. There is no silent local-cache fallback. For development,
+`docker compose up -d redis` and `REDIS_URL=redis://127.0.0.1:6379/0` enable shared
+limits; without it DEBUG and isolated tests use local memory. Redis failures surface
+instead of bypassing limits. Keep Redis private, use TLS/auth for remote deployments,
+and use the same cache endpoint and key prefix for every worker.
+
+Defaults (environment configurable):
+- `SOURCE_CREATE_RATE=30/hour`: bounds source creation bursts per authenticated user.
+- `SOURCE_USER_MAX_BYTES=104857600`: 100 MiB of retained original input per user.
+- `SOURCE_USER_MAX_COUNT=1000`: bounds tiny sources that a byte quota alone misses.
+- `SOURCE_MAX_UPLOAD_BYTES`: existing 10 MiB per-file validation remains unchanged.
+- `AI_EXERCISE_RATE=10/hour` and existing `AI_PROCESS_RATE=10/hour` limit request rates.
+
+These initial limits support small learning libraries while bounding storage; tune
+with actual usage. DRF cache throttles are approximate request rate controls, not
+transactional financial budgets. They do not guarantee an OpenAI spending ceiling.
+Quota excess returns 413 with a deletion/reduction message; throttling returns 429.
+API create/delete operations serialize on the owner row. Usage is derived from
+committed live source rows, so deletion and rollback cannot leave a separate counter
+out of sync. Files are cleaned after failed insertion, and deleted after committed
+source deletion. Filesystem operations cannot be atomic with PostgreSQL: a process
+or storage failure can leave orphan files; periodically reconcile private storage
+against referenced filenames. Non-API imports must populate input_bytes and honor
+the same locking/quota policy; direct database writes are administrative bypasses.
+
+Both knowledge and exercise recovery are explicit, including processing sources.
+The backend rejects active leases with 409 and reclaims expired ones; no automatic
+paid retries were added. SwiftUI shows the server conflict message. Sign-out clears
+local credentials immediately, invalidates late requests and performs revocation
+asynchronously on a best-effort basis. Offline logout does not guarantee server
+revocation. Integration smoke checks now mint access tokens directly, avoiding
+OutstandingToken inserts; they still make authenticated GET requests.

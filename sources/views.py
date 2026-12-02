@@ -1,3 +1,13 @@
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.db import transaction
+from django.db.models import Sum
+from rest_framework.exceptions import APIException
+
+class SourceQuotaExceeded(APIException):
+    status_code = 413
+    default_detail = 'Source quota exceeded. Delete existing sources or reduce the upload size.'
+
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -21,8 +31,42 @@ class SourceMaterialViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
     def get_queryset(self):
         return SourceMaterial.objects.filter(user=self.request.user)
 
+    def get_throttles(self):
+        if self.action == 'create':
+            self.throttle_scope = 'source_create'
+        return super().get_throttles()
+
     def perform_create(self, serializer):
-        serializer.save(user=self.request.user)
+        data = serializer.validated_data
+        upload = data.get('file')
+        size = len(data.get('raw_text', '').encode('utf-8')) + len(data.get('url', '').encode('utf-8'))
+        size += upload.size if upload else 0
+        instance = SourceMaterial(user=self.request.user, input_bytes=size, **data)
+        stored_name = None
+        try:
+            with transaction.atomic():
+                # Every API create/delete locks the same owner, including concurrent uploads.
+                get_user_model().objects.select_for_update().get(pk=self.request.user.pk)
+                sources = SourceMaterial.objects.filter(user=self.request.user)
+                used = sources.aggregate(total=Sum('input_bytes'))['total'] or 0
+                if sources.count() >= settings.SOURCE_USER_MAX_COUNT or used + size > settings.SOURCE_USER_MAX_BYTES:
+                    raise SourceQuotaExceeded()
+                if upload:
+                    stored_name = instance.file.field.generate_filename(instance, upload.name)
+                    stored_name = instance.file.storage.save(stored_name, upload, max_length=instance.file.field.max_length)
+                    instance.file = stored_name
+                instance.save()
+                serializer.instance = instance
+        except Exception:
+            if stored_name:
+                instance.file.storage.delete(stored_name)
+            raise
+
+    def perform_destroy(self, instance):
+        with transaction.atomic():
+            get_user_model().objects.select_for_update().get(pk=self.request.user.pk)
+            instance.delete()
+
 
     @action(detail=True, methods=["post"], throttle_scope="source_process")
     def process(self, request, pk=None):

@@ -1,4 +1,5 @@
 import hashlib
+import json
 import re
 import unicodedata
 from pydantic import TypeAdapter, ValidationError as SchemaError
@@ -8,6 +9,17 @@ from ai.exercise_schemas import ExerciseData
 def question_key(question):
     normalized = ' '.join(unicodedata.normalize('NFKC', question).split()).casefold()
     return hashlib.sha256(normalized.encode()).hexdigest()
+
+def exercise_key(kind, question, content):
+    def normalize(value):
+        return ' '.join(unicodedata.normalize('NFKC', value).split()).casefold()
+    identity = [kind, normalize(question)]
+    if kind == 'fill_in_blank':
+        identity.append(normalize(content.get('sentence', '')))
+    elif kind == 'multiple_choice':
+        # IDs and option ordering do not change the task.
+        identity.append(sorted(normalize(o['text']) for o in content.get('options', [])))
+    return hashlib.sha256(json.dumps(identity, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
 
 def validate_exercise(data):
     try:

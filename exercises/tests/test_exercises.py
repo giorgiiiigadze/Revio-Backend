@@ -92,7 +92,7 @@ class ExerciseTests(APITestCase):
                 row = data['concepts'][0]
                 if mutation == 'missing': row['exercises'].pop()
                 elif mutation == 'foreign': row['concept_id'] = str(uuid4())
-                else: row['exercises'][1]['question'] = row['exercises'][0]['question']
+                else: row['exercises'][1] = dict(row['exercises'][0])
                 return data
             self.provider.side_effect = invalid
             with self.assertRaises(ProcessingError): self.run_generation()

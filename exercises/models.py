@@ -1,6 +1,6 @@
 import uuid
 from django.db import models
-from exercises.validators import question_key, validate_exercise
+from exercises.validators import exercise_key, validate_exercise
 
 class Exercise(models.Model):
     class Type(models.TextChoices):
@@ -34,9 +34,9 @@ class Exercise(models.Model):
     def clean(self):
         super().clean()
         validate_exercise({k: getattr(self,k) for k in ('exercise_type','question','content','correct_answer','explanation','difficulty')})
-        self.question_hash = question_key(self.question)
+        self.question_hash = exercise_key(self.exercise_type, self.question, self.content)
     def save(self, *args, **kwargs):
         self.clean()
-        if kwargs.get('update_fields') is not None and 'question' in kwargs['update_fields']:
+        if kwargs.get('update_fields') is not None and {'question', 'content', 'exercise_type'} & set(kwargs['update_fields']):
             kwargs['update_fields'] = set(kwargs['update_fields']) | {'question_hash'}
         return super().save(*args, **kwargs)
