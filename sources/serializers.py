@@ -24,8 +24,8 @@ class SourceMaterialSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = SourceMaterial
-        fields = ("id", "title", "source_type", "raw_text", "file", "url", "extracted_text", "status", "error_message", "created_at", "updated_at")
-        read_only_fields = ("id", "extracted_text", "status", "error_message", "created_at", "updated_at")
+        fields = ("id", "title", "source_type", "raw_text", "file", "url", "extracted_text", "status", "knowledge_generated", "exercise_status", "error_message", "created_at", "updated_at")
+        read_only_fields = ("id", "extracted_text", "status", "knowledge_generated", "exercise_status", "error_message", "created_at", "updated_at")
 
     def validate(self, attrs):
         try:

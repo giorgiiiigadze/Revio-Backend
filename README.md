@@ -225,3 +225,194 @@ use a shared cache and gateway limits for a multi-worker deployment. Source cont
 and candidates are untrusted prompt data; schema and ownership checks are enforced
 server-side regardless of model behavior. No PDF/URL/YouTube extraction, Celery,
 Redis, vector search, exercises, or frontend changes are included.
+
+## Step 4: automatic exercise generation
+
+Source processing now automatically generates exercises after committing knowledge.
+Four types are supported: `multiple_choice`, `flashcard`, `fill_in_blank`, and
+`active_recall`. The default collection contains one of each per concept.
+An Exercise has a UUID, concept foreign key (cascade deletion), type, question,
+strict JSON content/answer, explanation, difficulty, timestamps, and a normalized
+question hash with a database uniqueness constraint per concept. Ownership follows
+Concept → Topic → Subject → User.
+
+The shared `ai.services.llm` Responses API client handles both generation stages,
+using separate prompts and Pydantic output schemas. Exercises use batches of up to
+`EXERCISE_BATCH_SIZE` concepts (default 3, permitted 1–5), requesting only missing
+types. `EXERCISES_PER_TYPE` defaults to 1 (permitted 1–4); supported types are
+configured internally in Django settings. Each concept response is limited to 16
+exercises, and a source to 60 concepts. Existing questions are sent as bounded
+context; concept explanations provide grounding. Source text is never treated as
+instructions. No new dependency or credentials are required.
+
+Every complete provider response is validated before its batch is persisted in a
+transaction. Invalid batches save nothing. Previously committed batches remain
+available after a later failure and are reused on retry. Identical questions are
+detected after Unicode normalization, whitespace normalization and case folding.
+No semantic similarity engine is used; educational accuracy and near-duplicate
+avoidance also depend on the model.
+
+Sources expose read-only `knowledge_generated` and `exercise_status` fields.
+`status=completed` means both stages finished. An exercise failure preserves
+knowledge and records `exercise_status=failed`; either the existing `/process/`
+endpoint or the recovery endpoint resumes exercises without generating knowledge
+again. Expired attempts can be reclaimed after `AI_PROCESSING_LEASE_SECONDS`.
+Tokens fence stale responses; user-row locks serialize exercise claims across
+sources sharing concepts. Only one exercise generation runs per user at a time;
+a conflicting request receives 409 and can be retried. No database transaction
+is held during provider calls. Processing remains synchronous, so large sources
+may require a suitably configured HTTP server timeout or retry after interruption.
+
+The migration marks previously completed sources as knowledge-generated and
+pending, so their next processing request fills exercises without rebuilding
+knowledge. It does not call OpenAI during migration.
+
+### Exercise API
+
+All endpoints require `Authorization: Bearer <access-token>`. Foreign resources
+return 404. Retrieval is read-only; no create/update/delete API is provided.
+
+| Method | Endpoint | Behavior |
+| --- | --- | --- |
+| GET | `/api/concepts/{id}/exercises/` | Paginated concept exercises |
+| GET | `/api/sources/{id}/exercises/` | Distinct exercises for source-linked concepts |
+| GET | `/api/exercises/{id}/` | One presentation record |
+| POST | `/api/sources/{id}/exercises/generate/` | Recover missing exercises after knowledge generation |
+
+Lists use pages of 20 and accept `?page=2`, `?exercise_type=flashcard`, and
+`?difficulty=easy` (filters may be combined). Presentation records contain only
+`id`, `concept_id`, `exercise_type`, `question`, `content`, and `difficulty`.
+Correct answers, explanations, reference answers and evaluation criteria are
+never serialized. Flashcards and active recall return empty content until future
+answer/reveal APIs are implemented.
+
+Recovery accepts an empty body only, requires knowledge generation to have
+succeeded (otherwise 409), and is throttled to 10 requests/hour per user using
+the existing DRF scoped throttle. A complete collection causes no provider call.
+Success returns `source_id`, `status`, and `exercises_created`; provider failures
+return sanitized errors. The existing in-memory throttle remains per process;
+lease and duplicate protection use PostgreSQL across processes.
+
+### Manual end-to-end test (uses paid OpenAI requests)
+
+Apply migrations with `.venv/bin/python manage.py migrate`, configure the existing
+OpenAI key/model, and start `.venv/bin/python manage.py runserver`. Register an
+account using the authentication instructions above, then:
+
+```sh
+curl -X POST http://127.0.0.1:8000/api/auth/login/ \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"you@example.com","password":"your-password"}'
+# Copy the access token from the response.
+export ACCESS_TOKEN='paste-access-token'
+curl -X POST http://127.0.0.1:8000/api/sources/ \
+  -H "Authorization: Bearer $ACCESS_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"source_type":"text","raw_text":"Gradient descent updates parameters in the direction opposite the loss gradient to reduce loss. The learning rate controls each update size. Backpropagation uses the chain rule to compute gradients."}'
+# Copy the returned source UUID.
+export SOURCE_ID='paste-source-uuid'
+curl -X POST "http://127.0.0.1:8000/api/sources/$SOURCE_ID/process/" \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+curl "http://127.0.0.1:8000/api/sources/$SOURCE_ID/" \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+curl "http://127.0.0.1:8000/api/sources/$SOURCE_ID/knowledge/" \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+curl "http://127.0.0.1:8000/api/sources/$SOURCE_ID/exercises/" \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+# Copy concept/exercise UUIDs to test their retrieval routes as well.
+# If knowledge succeeded but exercises failed:
+curl -X POST "http://127.0.0.1:8000/api/sources/$SOURCE_ID/exercises/generate/" \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+```
+
+Verify source status and exercise status are completed, knowledge contains the
+expected hierarchy, and each concept has all four exercise types. Confirm that
+responses omit answer fields. Running recovery again should report zero created
+exercises. Refresh the short-lived access token if needed.
+
+Automated tests use mocked OpenAI responses and no paid calls:
+`.venv/bin/python manage.py test --noinput`. They include schema/model validation,
+API isolation and confidentiality, pipeline recovery, batch rollback, lease
+fencing, cross-source concurrency, and shared SDK failure handling. These tests
+do not establish real-provider educational quality or live model compatibility.
+Answer submission, reveal, evaluation, scoring, and scheduling remain future work.
+
+### Source grounding and reuse safeguards
+
+Reuse candidates are filtered for meaningful lexical relevance before they are
+sent to the model; unrelated library entries are not included as filler. Relevant
+concepts bring their topic and subject hierarchy so existing organization can be
+reused. Candidate reads remain bounded, so very large libraries may miss a reuse
+opportunity rather than providing the entire library as context.
+
+For text sources, the server supplies numbered source passages. Every generated
+concept must include an internal `source_evidence` passage ID (such as `passage_1`).
+The server resolves that ID against the submitted text and verifies meaningful
+term overlap before persisting any knowledge. This avoids rejection due to the
+model copying a quotation imperfectly. Exact quotations from older in-flight
+responses remain supported. Unknown references and unrelated concepts are rejected. Reused concepts are checked against their stored title and
+explanation as well, preventing a relevant-looking generated title from hiding
+an unrelated existing record. Grounding failures log only a reason code, never learning content.
+Evidence is internal generation metadata and is not
+added to API presentation responses. Prompt sources do not require verbatim
+quotes, since their purpose is to generate material about a requested topic.
+
+These checks are conservative lexical safeguards, not a semantic proof of truth:
+paraphrases or languages with different word boundaries can cause rejection, and
+shared terminology can still be ambiguous. A failed grounding check saves no
+knowledge from that response and allows the source to be retried. No additional
+AI verification calls, embeddings, or paid automated tests are introduced.
+
+### Exercise wording, grounding, and difficulty
+
+Exercise generation now includes `source_type` and a per-concept `source_context`
+excerpt from the current text source. Excerpts are chosen by lexical relevance,
+kept in source order, and bounded to three passages / 4,000 characters per concept.
+Other sources, including other sources linked to the same concept, are not added
+to this request. Prompt sources use the generated concept as their teaching scope.
+This adds no extra AI calls and keeps source content subject to the same untrusted
+input rules as the existing prompts.
+
+The exercise prompt requires claims in questions, expected answers, explanations,
+and recall key points to stay within the taught material. Qualitative trends do
+not authorize untaught formulas or numerical scaling questions. Scenario questions
+must name the changing variable and state relevant fixed conditions. For example,
+a source saying that greater mass increases gravity supports asking whether force
+becomes stronger; it does not support asking whether force doubles or quadruples.
+
+Difficulty is based on reasoning required: direct recall is easy, a supported
+comparison or application is medium, and genuinely multi-step reasoning is hard.
+Active recall is not automatically hard. A short introductory source may produce
+no hard exercises. The prompt also asks for plausible, mutually exclusive MCQ
+options, focused flashcards, and recall questions testing understanding.
+
+New fill-in-the-blank exercises use a short instruction in `question` and exactly
+one `{{blank}}` in `content.sentence`. Generation rejects competing placeholders
+or repeated blank sentences in the instruction before committing the batch;
+existing retrieval remains compatible with older records. Invalid generated
+schemas/presentation return a sanitized 502, preserving knowledge for retry.
+
+These controls improve instructions and deterministic presentation checks; they
+are not a semantic verifier. Automated tests mock OpenAI, verify bounded source
+context, source isolation, batch rejection/recovery, and legacy compatibility.
+Live generated content still needs educational review; a prompt change alone
+does not prove that every future model response will be accurate or unambiguous.
+
+### Exercise response slots and concept ownership
+
+The exercise provider schema is now built from the server's bounded batch. It
+requires a `concepts` object with fixed slots (`concept_1`, `concept_2`, etc.),
+each containing exactly the requested exercise-type arrays and exact item counts.
+Every object forbids additional fields. Database UUIDs are omitted from the AI
+payload and output schema; after validation, the server maps each slot back to
+its original owned concept. Response key order does not affect this mapping.
+This prevents model-written IDs, omitted concepts, repeated concept rows, and
+wrong type counts from becoming ordinary successful structured responses.
+
+The shared Responses API client remains in use, with the same model, timeout,
+retry settings, batching, and budget controls. Slot names are stable and do not
+embed user or record IDs in generated schemas. Fill-in-the-blank placeholder
+syntax is also constrained in the provider schema rather than checked only after
+response parsing. Application-level validation, transactions, ownership scoping,
+duplicate detection, and retry protection remain in place. Other provider errors
+or semantic content mistakes can still occur; these changes do not guarantee
+every generated exercise is educationally correct.

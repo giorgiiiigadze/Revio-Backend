@@ -34,6 +34,10 @@ class SourceMaterial(models.Model):
     processing_token = models.UUIDField(null=True, editable=False)
     processing_started_at = models.DateTimeField(null=True, editable=False)
     processing_result = models.JSONField(default=dict, editable=False)
+    knowledge_generated = models.BooleanField(default=False, editable=False)
+    exercise_status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING, editable=False)
+    exercise_token = models.UUIDField(null=True, editable=False)
+    exercise_started_at = models.DateTimeField(null=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

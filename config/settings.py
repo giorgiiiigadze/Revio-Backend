@@ -20,6 +20,7 @@ INSTALLED_APPS = [
     "sources",
     "knowledge",
     "ai",
+    "exercises",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -48,6 +49,7 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
     "DEFAULT_THROTTLE_RATES": {
+        "exercise_generate": "10/hour",
         "source_process": env("AI_PROCESS_RATE", default="10/hour"),
         "register": "5/hour", "login": "10/minute", "refresh": "30/minute", "logout": "30/minute",
     },
@@ -91,3 +93,9 @@ if (AI_REQUEST_TIMEOUT <= 0 or AI_MAX_RETRIES < 0 or AI_MAX_RETRIES > 5
         or AI_MAX_SOURCE_LENGTH < 1 or AI_MAX_OUTPUT_TOKENS < 1
         or AI_PROCESSING_LEASE_SECONDS <= (AI_MAX_RETRIES + 1) * AI_REQUEST_TIMEOUT + 60):
     raise ValueError("Invalid AI limits or processing lease too short for request retry budget.")
+
+EXERCISE_BATCH_SIZE = env.int('EXERCISE_BATCH_SIZE', default=3)
+EXERCISE_TYPES = ('multiple_choice', 'flashcard', 'fill_in_blank', 'active_recall')
+EXERCISES_PER_TYPE = env.int('EXERCISES_PER_TYPE', default=1)
+if not 1 <= EXERCISE_BATCH_SIZE <= 5 or not 1 <= EXERCISES_PER_TYPE <= 4:
+    raise ValueError('Invalid exercise generation limits.')

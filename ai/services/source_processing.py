@@ -16,10 +16,19 @@ from sources.models import SourceMaterial
 
 
 def process_source(source_id, user):
+    from exercises.services.generation import generate_for_source
+    existing = SourceMaterial.objects.get(pk=source_id, user=user)
+    if existing.knowledge_generated:
+        if existing.exercise_status != 'completed':
+            generate_for_source(source_id, user)
+        return {'source_id': str(existing.pk), 'status': 'completed', 'result': existing.processing_result}
     token = uuid4()
     now = timezone.now()
     with transaction.atomic():
         source = SourceMaterial.objects.select_for_update().get(pk=source_id, user=user)
+        # The initial read may precede another worker's knowledge commit.
+        if source.knowledge_generated:
+            raise ProcessingError('Knowledge is ready. Retry to resume exercises.', 409)
         if source.source_type not in ("text", "prompt"):
             raise ProcessingError("This source type is not supported for AI processing.", 400)
         if source.status == "completed":
@@ -42,7 +51,14 @@ def process_source(source_id, user):
         generated = GeneratedKnowledge.model_validate_json(
             result.model_dump_json() if isinstance(result, GeneratedKnowledge) else json.dumps(result))
         if not generated.subjects:
-            raise GenerationError("No meaningful educational information was found.")
+            # One bounded recheck without library candidates: an empty model
+            # response is not evidence that the user's material is worthless.
+            candidates = {'subjects': [], 'topics': [], 'concepts': []}
+            result = llm.generate(source.source_type, source.raw_text, candidates)
+            generated = GeneratedKnowledge.model_validate_json(
+                result.model_dump_json() if isinstance(result, GeneratedKnowledge) else json.dumps(result))
+            if not generated.subjects:
+                raise GenerationError("AI could not extract knowledge from this source. Please retry or revise the material.", 502)
         with transaction.atomic():
             # Serialize all library writes for this user, including different sources.
             get_user_model().objects.select_for_update().get(pk=user.pk)
@@ -52,12 +68,14 @@ def process_source(source_id, user):
             summary = persist(user, source, generated, candidates)
             if not source.title.strip():
                 source.title = generated.title
-            source.status = "completed"
+            source.status = "processing"
+            source.knowledge_generated = True
             source.error_message = ""
             source.processing_result = summary
             source.processing_token = None
             source.processing_started_at = None
             source.save()
+        generate_for_source(source_id, user)
         return {"source_id": str(source.pk), "status": "completed", "result": summary}
     except Exception as exc:
         if isinstance(exc, ProcessingError):

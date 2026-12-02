@@ -16,6 +16,8 @@ class GeneratedConcept(StrictModel):
     title: Title
     explanation: Explanation
     existing_id: UUID | None
+    source_evidence: Explanation | None = Field(
+        description='For text sources, a supporting source_passages ID such as passage_1. For prompt sources, null.')
 
 
 class GeneratedTopic(StrictModel):

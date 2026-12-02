@@ -22,7 +22,7 @@ def output():
         'title': 'Machine Learning', 'description': 'Learning from data', 'existing_id': None,
         'topics': [{'title': 'Optimization', 'description': 'Minimizing loss', 'existing_id': None,
                     'concepts': [{'title': 'Gradient Descent', 'explanation': 'Updates parameters to reduce loss.',
-                                  'existing_id': None}]}]}]}
+                                  'existing_id': None, 'source_evidence': 'Gradient descent minimizes loss.'}]}]}]}
 
 
 class PipelineTests(APITestCase):
@@ -34,6 +34,8 @@ class PipelineTests(APITestCase):
         self.source = self.new_source()
         self.url = f'/api/sources/{self.source.pk}/'
         self.mock = patch('ai.services.source_processing.llm.generate', return_value=output()).start()
+        from exercises.tests.helpers import generated
+        patch('ai.services.llm.generate_exercises', side_effect=generated).start()
         self.addCleanup(patch.stopall)
 
     def new_source(self, **kwargs):
@@ -256,7 +258,7 @@ class ConcurrentProcessingTests(__import__('django.test', fromlist=['Transaction
         from threading import Event
         from django.db import close_old_connections
         user = User.objects.create_user('concurrent@example.com')
-        source = SourceMaterial.objects.create(user=user, source_type='text', raw_text='Optimization notes')
+        source = SourceMaterial.objects.create(user=user, source_type='text', raw_text='Gradient descent minimizes loss.')
         entered, release = Event(), Event()
 
         def generate(*args):
@@ -272,7 +274,8 @@ class ConcurrentProcessingTests(__import__('django.test', fromlist=['Transaction
             finally:
                 close_old_connections()
 
-        with patch('ai.services.source_processing.llm.generate', side_effect=generate) as provider:
+        from exercises.tests.helpers import generated
+        with patch('ai.services.llm.generate_exercises', side_effect=generated), patch('ai.services.source_processing.llm.generate', side_effect=generate) as provider:
             with ThreadPoolExecutor(max_workers=1) as pool:
                 future = pool.submit(worker)
                 try:
