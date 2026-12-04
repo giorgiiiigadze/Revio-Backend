@@ -20,12 +20,16 @@ def validation_diagnostics(error):
         'question', 'content', 'correct_answer', 'difficulty', 'options', 'id',
         'text', 'option_id', 'sentence', 'accepted_answers', 'reference_answer',
         'key_points', 'Choice', 'Flashcard', 'Blank', 'Recall',
+        'score', 'assessment', 'feedback', 'demonstrated_key_points',
+        'missing_key_points', 'misconceptions',
     }
     known_validators = {
         'Options must be distinct': 'duplicate_options',
         'Invalid option reference': 'invalid_option_reference',
         'Exactly one {{blank}} is required': 'invalid_blank_marker',
         'Too many concepts': 'concept_limit',
+        'Inconsistent assessment and score': 'assessment_score_mismatch',
+        'Overlapping key points': 'overlapping_key_points',
     }
     diagnostics = []
     for item in error.errors(include_url=False, include_input=False)[:8]:

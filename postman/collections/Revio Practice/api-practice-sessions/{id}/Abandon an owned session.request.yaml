@@ -1,0 +1,18 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/practice/sessions/:id/abandon/"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+pathVariables:
+  - key: id
+    value: 2df9d81d-0c3a-38ed-1088-6dd983e0842e
+    disabled: false
+    description: "(Required) "
+body:
+  type: json
+  content: "{}"
+settings: {}
+examples: ./.resources/Abandon an owned session.resources/examples
+order: 6000

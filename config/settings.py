@@ -117,3 +117,22 @@ SOURCE_USER_MAX_BYTES = env.int('SOURCE_USER_MAX_BYTES', default=100 * 1024 * 10
 SOURCE_USER_MAX_COUNT = env.int('SOURCE_USER_MAX_COUNT', default=1000)
 if SOURCE_USER_MAX_BYTES < 1 or SOURCE_USER_MAX_COUNT < 1:
     raise ImproperlyConfigured('Source quotas must be positive.')
+
+# Practice selection and evaluation are bounded independently of generation.
+PRACTICE_DEFAULT_SIZE = env.int('PRACTICE_DEFAULT_SIZE', default=12)
+PRACTICE_MAX_SIZE = env.int('PRACTICE_MAX_SIZE', default=50)
+PRACTICE_CANDIDATE_LIMIT = env.int('PRACTICE_CANDIDATE_LIMIT', default=1000)
+PRACTICE_MAX_ANSWER_LENGTH = env.int('PRACTICE_MAX_ANSWER_LENGTH', default=4000)
+PRACTICE_AI_HOURLY_LIMIT = env.int('PRACTICE_AI_HOURLY_LIMIT', default=30)
+PRACTICE_MAX_EVALUATION_ATTEMPTS = env.int('PRACTICE_MAX_EVALUATION_ATTEMPTS', default=3)
+if not (1 <= PRACTICE_DEFAULT_SIZE <= PRACTICE_MAX_SIZE <= 50
+        and PRACTICE_MAX_SIZE <= PRACTICE_CANDIDATE_LIMIT <= 10000
+        and 1 <= PRACTICE_MAX_ANSWER_LENGTH <= 16000
+        and 1 <= PRACTICE_AI_HOURLY_LIMIT <= 1000
+        and 1 <= PRACTICE_MAX_EVALUATION_ATTEMPTS <= 5):
+    raise ImproperlyConfigured('Invalid practice limits.')
+REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'].update({
+    'practice_create':env('PRACTICE_CREATE_RATE',default='30/hour'),
+    'practice_answer':env('PRACTICE_ANSWER_RATE',default='120/hour'),
+    'practice_read':env('PRACTICE_READ_RATE',default='120/minute'),
+})

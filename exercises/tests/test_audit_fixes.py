@@ -83,4 +83,5 @@ class IdentityMigrationTests(TransactionTestCase):
             self.assertEqual(current.correct_answer, row.correct_answer)
             self.assertEqual(current.question_hash, exercise_key(current.exercise_type, current.question, current.content))
         finally:
-            MigrationExecutor(connection).migrate([('exercises', '0002_exercise_identity')])
+            latest = MigrationExecutor(connection)
+            latest.migrate(latest.loader.graph.leaf_nodes())

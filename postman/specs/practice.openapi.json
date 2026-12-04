@@ -1,0 +1,895 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Revio practice API",
+    "version": "1.0.0",
+    "description": "Answers are confidential until evaluated, or flashcard reveal. See docs/practice.md for grading, retry and metric semantics."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8000"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "Attempt": {
+        "type": "object",
+        "required": [
+          "attempt_id",
+          "submission_id",
+          "exercise_id",
+          "evaluation_status",
+          "is_correct",
+          "score"
+        ],
+        "properties": {
+          "attempt_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "submission_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exercise_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "submitted_answer": {
+            "type": "object"
+          },
+          "evaluation_status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "processing",
+              "failed",
+              "completed"
+            ]
+          },
+          "evaluation_method": {
+            "type": "string",
+            "enum": [
+              "deterministic",
+              "ai",
+              "self_assessment"
+            ]
+          },
+          "is_correct": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "score": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1
+          },
+          "feedback": {
+            "type": "string"
+          },
+          "assessment": {
+            "type": "string",
+            "enum": [
+              "correct",
+              "partially_correct",
+              "incorrect",
+              "irrelevant"
+            ]
+          },
+          "rating": {
+            "type": "string",
+            "enum": [
+              "again",
+              "hard",
+              "good",
+              "easy"
+            ]
+          },
+          "correct_answer": {
+            "type": "object"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "evaluated_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "demonstrated_key_points": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "missing_key_points": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "misconceptions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Presentation": {
+        "type": "object",
+        "required": [
+          "id",
+          "concept_id",
+          "exercise_type",
+          "question",
+          "content",
+          "difficulty",
+          "position"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "concept_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exercise_type": {
+            "type": "string",
+            "enum": [
+              "multiple_choice",
+              "fill_in_blank",
+              "flashcard",
+              "active_recall"
+            ]
+          },
+          "question": {
+            "type": "string"
+          },
+          "content": {
+            "type": "object"
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": [
+              "easy",
+              "medium",
+              "hard"
+            ]
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skipped_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "revealed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "attempt": {
+            "$ref": "#/components/schemas/Attempt"
+          },
+          "correct_answer": {
+            "type": "object"
+          },
+          "explanation": {
+            "type": "string"
+          }
+        }
+      },
+      "Results": {
+        "type": "object",
+        "properties": {
+          "total_exercises": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "answered_exercises": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skipped_exercises": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "objective_answer_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "correct_answers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "partially_correct_answers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "incorrect_answers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "objective_accuracy_percentage": {
+            "type": "number",
+            "nullable": true
+          },
+          "average_objective_score": {
+            "type": "number",
+            "nullable": true
+          },
+          "duration_seconds": {
+            "type": "number"
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "session_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "flashcard_ratings": {
+            "type": "object",
+            "properties": {
+              "again": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "hard": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "good": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "easy": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      },
+      "Session": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "exercises",
+          "total_exercises",
+          "answered_exercises"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "in_progress",
+              "completed",
+              "abandoned"
+            ]
+          },
+          "scope_type": {
+            "type": "string"
+          },
+          "scope_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "session_type": {
+            "type": "string",
+            "enum": [
+              "practice"
+            ]
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "total_exercises": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "answered_exercises": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skipped_exercises": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Presentation"
+            }
+          },
+          "results": {
+            "$ref": "#/components/schemas/Results"
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/api/practice/sessions/": {
+      "get": {
+        "operationId": "listPracticeSessions",
+        "summary": "Paginated practice history",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "in_progress",
+                "completed",
+                "abandoned"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid payload"
+          },
+          "401": {
+            "description": "JWT required"
+          },
+          "404": {
+            "description": "Resource not found or not owned"
+          },
+          "409": {
+            "description": "Conflicting submission or lifecycle state"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "502": {
+            "description": "Invalid AI response; attempt preserved"
+          },
+          "503": {
+            "description": "AI unavailable; attempt preserved"
+          },
+          "504": {
+            "description": "AI timeout; attempt preserved"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createPracticeSession",
+        "summary": "Create an ordered session from existing exercises",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "scope_type",
+                  "scope_id"
+                ],
+                "properties": {
+                  "scope_type": {
+                    "type": "string",
+                    "enum": [
+                      "source",
+                      "subject",
+                      "topic",
+                      "concept"
+                    ]
+                  },
+                  "scope_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Session with safe presentation data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload"
+          },
+          "401": {
+            "description": "JWT required"
+          },
+          "404": {
+            "description": "Resource not found or not owned"
+          },
+          "409": {
+            "description": "Conflicting submission or lifecycle state"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "502": {
+            "description": "Invalid AI response; attempt preserved"
+          },
+          "503": {
+            "description": "AI unavailable; attempt preserved"
+          },
+          "504": {
+            "description": "AI timeout; attempt preserved"
+          }
+        }
+      }
+    },
+    "/api/practice/sessions/{id}/": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "retrievePracticeSession",
+        "summary": "Recover presentation, progress and persisted attempt results",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload"
+          },
+          "401": {
+            "description": "JWT required"
+          },
+          "404": {
+            "description": "Resource not found or not owned"
+          },
+          "409": {
+            "description": "Conflicting submission or lifecycle state"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "502": {
+            "description": "Invalid AI response; attempt preserved"
+          },
+          "503": {
+            "description": "AI unavailable; attempt preserved"
+          },
+          "504": {
+            "description": "AI timeout; attempt preserved"
+          }
+        }
+      }
+    },
+    "/api/practice/sessions/{id}/answer/": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "answerPracticeSession",
+        "summary": "Answer an owned session",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "exercise_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "submission_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "answer": {
+                    "type": "object",
+                    "description": "Exactly option_id, text, or rating depending on assigned type"
+                  },
+                  "response_time_ms": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 86400000
+                  },
+                  "retry_failed": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                },
+                "required": [
+                  "exercise_id",
+                  "submission_id",
+                  "answer"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Attempt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload"
+          },
+          "401": {
+            "description": "JWT required"
+          },
+          "404": {
+            "description": "Resource not found or not owned"
+          },
+          "409": {
+            "description": "Conflicting submission or lifecycle state"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "502": {
+            "description": "Invalid AI response; attempt preserved"
+          },
+          "503": {
+            "description": "AI unavailable; attempt preserved"
+          },
+          "504": {
+            "description": "AI timeout; attempt preserved"
+          },
+          "202": {
+            "description": "Evaluation already processing; resume using GET",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Attempt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/sessions/{id}/reveal/": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "revealPracticeSession",
+        "summary": "Reveal an owned session",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "exercise_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "exercise_id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid payload"
+          },
+          "401": {
+            "description": "JWT required"
+          },
+          "404": {
+            "description": "Resource not found or not owned"
+          },
+          "409": {
+            "description": "Conflicting submission or lifecycle state"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "502": {
+            "description": "Invalid AI response; attempt preserved"
+          },
+          "503": {
+            "description": "AI unavailable; attempt preserved"
+          },
+          "504": {
+            "description": "AI timeout; attempt preserved"
+          }
+        }
+      }
+    },
+    "/api/practice/sessions/{id}/skip/": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "skipPracticeSession",
+        "summary": "Skip an owned session",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "exercise_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "exercise_id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid payload"
+          },
+          "401": {
+            "description": "JWT required"
+          },
+          "404": {
+            "description": "Resource not found or not owned"
+          },
+          "409": {
+            "description": "Conflicting submission or lifecycle state"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "502": {
+            "description": "Invalid AI response; attempt preserved"
+          },
+          "503": {
+            "description": "AI unavailable; attempt preserved"
+          },
+          "504": {
+            "description": "AI timeout; attempt preserved"
+          }
+        }
+      }
+    },
+    "/api/practice/sessions/{id}/complete/": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "completePracticeSession",
+        "summary": "Complete an owned session",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Results"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload"
+          },
+          "401": {
+            "description": "JWT required"
+          },
+          "404": {
+            "description": "Resource not found or not owned"
+          },
+          "409": {
+            "description": "Conflicting submission or lifecycle state"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "502": {
+            "description": "Invalid AI response; attempt preserved"
+          },
+          "503": {
+            "description": "AI unavailable; attempt preserved"
+          },
+          "504": {
+            "description": "AI timeout; attempt preserved"
+          }
+        }
+      }
+    },
+    "/api/practice/sessions/{id}/abandon/": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "abandonPracticeSession",
+        "summary": "Abandon an owned session",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Results"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload"
+          },
+          "401": {
+            "description": "JWT required"
+          },
+          "404": {
+            "description": "Resource not found or not owned"
+          },
+          "409": {
+            "description": "Conflicting submission or lifecycle state"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "502": {
+            "description": "Invalid AI response; attempt preserved"
+          },
+          "503": {
+            "description": "AI unavailable; attempt preserved"
+          },
+          "504": {
+            "description": "AI timeout; attempt preserved"
+          }
+        }
+      }
+    }
+  }
+}

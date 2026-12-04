@@ -1,0 +1,14 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/practice/sessions/:id/"
+method: GET
+headers:
+  Accept: application/json
+pathVariables:
+  - key: id
+    value: 2df9d81d-0c3a-38ed-1088-6dd983e0842e
+    disabled: false
+    description: "(Required) "
+settings: {}
+examples: ./.resources/Recover presentation, progress and persisted attempt results.resources/examples
+order: 1000

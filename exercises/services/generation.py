@@ -7,6 +7,8 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.http import Http404
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from pydantic import ValidationError as SchemaValidationError
 
@@ -42,7 +44,7 @@ def generate_for_source(source_id, user):
     with transaction.atomic():
         # Same lock order as knowledge persistence; serializes claims across sources.
         get_user_model().objects.select_for_update().get(pk=user.pk)
-        source = SourceMaterial.objects.select_for_update().get(pk=source_id, user=user)
+        source = get_object_or_404(SourceMaterial.objects.select_for_update(), pk=source_id, user=user)
         if not source.knowledge_generated:
             raise ProcessingError('Generate knowledge before exercises.', 409)
         active = SourceMaterial.objects.filter(user=user, exercise_status='processing',
@@ -102,7 +104,7 @@ def generate_for_source(source_id, user):
                     records.append(exercise)
             with transaction.atomic():
                 get_user_model().objects.select_for_update().get(pk=user.pk)
-                current = SourceMaterial.objects.select_for_update().get(pk=source_id, user=user)
+                current = get_object_or_404(SourceMaterial.objects.select_for_update(), pk=source_id, user=user)
                 if current.exercise_token != token:
                     raise ProcessingError('Exercise attempt was superseded.', 409)
                 Exercise.objects.bulk_create(records)
@@ -113,6 +115,8 @@ def generate_for_source(source_id, user):
         if not updated:
             raise ProcessingError('Exercise attempt was superseded.', 409)
         return {'source_id': str(source_id), 'status': 'completed', 'exercises_created': created}
+    except Http404:
+        raise
     except Exception as exc:
         if isinstance(exc, ProcessingError):
             error = exc

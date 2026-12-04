@@ -48,6 +48,8 @@ For authenticated requests, send `Authorization: Bearer <access>`. Access tokens
 
 Logout requires a valid access token and the current refresh token for that user. If the access token has expired, refresh first and submit the newly issued pair. Logout revokes only the submitted refresh token; an issued access token remains valid for its remaining 5-minute lifetime. Other device sessions remain active. Invalid, expired, or previously blacklisted logout tokens return 400; unauthenticated logout returns 401.
 
+Refresh and logout serialize token revocation using a database user-row lock. Concurrent refreshes of one token produce only one successful rotation; subsequent refreshes return 401. A refresh waiting behind a successful logout also returns 401.
+
 Validation failures return 400 with field error arrays. Invalid credentials, inactive accounts, and invalid refresh/access tokens return 401. Authentication endpoints return 429 with `Retry-After` when throttled. Login uses a generic invalid-credentials response. Registration reports duplicate email addresses, which reveals whether an account exists.
 
 ## Tests and checks
@@ -473,3 +475,16 @@ local credentials immediately, invalidates late requests and performs revocation
 asynchronously on a best-effort basis. Offline logout does not guarantee server
 revocation. Integration smoke checks now mint access tokens directly, avoiding
 OutstandingToken inserts; they still make authenticated GET requests.
+
+## Step 5: practice sessions and answer evaluation
+
+Practice sessions now use existing exercises, immutable assignment snapshots,
+recoverable answer attempts and stored session summaries. JWT ownership checks,
+ordered assignments, deterministic grading, flashcard reveal/self-assessment,
+and structured active recall grading are exposed under `/api/practice/sessions/`.
+No spaced repetition or scheduling is implemented.
+
+See [Practice API and SwiftUI integration](docs/practice.md) for every endpoint,
+request/response examples, scoring denominators, lifecycle, retry behavior,
+configuration, manual integration steps, and the explicitly opt-in paid grading
+quality harness. The OpenAPI contract is in `postman/specs/practice.openapi.json`.

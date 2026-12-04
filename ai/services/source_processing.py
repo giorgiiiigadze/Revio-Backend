@@ -5,6 +5,8 @@ from uuid import uuid4
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.http import Http404
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from pydantic import ValidationError
 
@@ -17,7 +19,7 @@ from sources.models import SourceMaterial
 
 def process_source(source_id, user):
     from exercises.services.generation import generate_for_source
-    existing = SourceMaterial.objects.get(pk=source_id, user=user)
+    existing = get_object_or_404(SourceMaterial, pk=source_id, user=user)
     if existing.knowledge_generated:
         if existing.exercise_status != 'completed':
             generate_for_source(source_id, user)
@@ -25,7 +27,7 @@ def process_source(source_id, user):
     token = uuid4()
     now = timezone.now()
     with transaction.atomic():
-        source = SourceMaterial.objects.select_for_update().get(pk=source_id, user=user)
+        source = get_object_or_404(SourceMaterial.objects.select_for_update(), pk=source_id, user=user)
         # The initial read may precede another worker's knowledge commit.
         if source.knowledge_generated:
             raise ProcessingError('Knowledge is ready. Retry to resume exercises.', 409)
@@ -62,7 +64,7 @@ def process_source(source_id, user):
         with transaction.atomic():
             # Serialize all library writes for this user, including different sources.
             get_user_model().objects.select_for_update().get(pk=user.pk)
-            source = SourceMaterial.objects.select_for_update().get(pk=source_id, user=user)
+            source = get_object_or_404(SourceMaterial.objects.select_for_update(), pk=source_id, user=user)
             if source.processing_token != token or source.status != "processing":
                 raise ProcessingError("Processing attempt was superseded. Please refresh.", 409)
             summary = persist(user, source, generated, candidates)
@@ -77,6 +79,9 @@ def process_source(source_id, user):
             source.save()
         generate_for_source(source_id, user)
         return {"source_id": str(source.pk), "status": "completed", "result": summary}
+    except Http404:
+        # Deletion may race with the provider call; there is no source left to update.
+        raise
     except Exception as exc:
         if isinstance(exc, ProcessingError):
             error = exc

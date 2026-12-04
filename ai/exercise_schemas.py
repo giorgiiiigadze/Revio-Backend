@@ -27,6 +27,7 @@ class BlankContent(StrictModel):
     sentence: Text = Field(pattern=r'^[^{}]*\{\{blank\}\}[^{}]*$')
 
 class BlankAnswer(StrictModel):
+    case_sensitive: bool = False
     accepted_answers: list[Short] = Field(min_length=1, max_length=10)
 
 class RecallAnswer(StrictModel):

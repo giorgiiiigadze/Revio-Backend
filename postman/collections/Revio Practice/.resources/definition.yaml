@@ -1,0 +1,33 @@
+$kind: collection
+description: Answers are confidential until evaluated, or flashcard reveal. See docs/practice.md for grading, retry and metric semantics.
+variables:
+  baseUrl: http://127.0.0.1:8000
+  bearerToken: ""
+auth:
+  - id: dea77275-5ca3-4b58-a2e8-f0efb93ee047
+    type: bearer
+    name: bearer auth
+    credentials:
+      token: "{{bearerToken}}"
+scripts:
+  - type: http:afterResponse
+    language: text/javascript
+    code: |
+      pm.test("Request succeeds with configured owned fixture IDs", function () {
+        pm.expect(pm.response.code).to.be.within(200, 299);
+      });
+      if (pm.response.code >= 200 && pm.response.code < 300) {
+        const data = pm.response.json();
+        if (Array.isArray(data.exercises)) {
+          pm.test("Unanswered presentation keeps protected answers private", function () {
+            data.exercises.forEach(function (row) {
+              if (!row.revealed_at) {
+                pm.expect(row).not.to.have.property("correct_answer");
+                pm.expect(row).not.to.have.property("explanation");
+              }
+              pm.expect(row).not.to.have.property("snapshot");
+              pm.expect(row).not.to.have.property("key_points");
+            });
+          });
+        }
+      }

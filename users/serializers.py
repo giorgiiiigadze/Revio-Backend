@@ -65,12 +65,24 @@ class LogoutSerializer(serializers.Serializer):
         return token
 
     def save(self, **kwargs):
-        self.validated_data["refresh"].blacklist()
+        with transaction.atomic():
+            # Use the same lock as rotation, then recheck revocation after waiting.
+            User.objects.select_for_update().get(pk=self.context["request"].user.pk)
+            try:
+                token = RefreshToken(str(self.validated_data["refresh"]))
+            except TokenError as exc:
+                raise serializers.ValidationError({"refresh": "Invalid or expired refresh token."}) from exc
+            token.blacklist()
 
 
 class RefreshSerializer(TokenRefreshSerializer):
     def validate(self, attrs):
+        token = self.token_class(attrs["refresh"])
         try:
-            return super().validate(attrs)
+            with transaction.atomic():
+                # Verification alone is not atomic with blacklisting. Serialize
+                # rotation and logout, and let the parent verify again under lock.
+                User.objects.select_for_update().get(pk=token["user_id"])
+                return super().validate(attrs)
         except User.DoesNotExist as exc:
             raise AuthenticationFailed("No active account found for the given token.") from exc

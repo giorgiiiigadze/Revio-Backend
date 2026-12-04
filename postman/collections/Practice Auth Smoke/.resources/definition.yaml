@@ -1,0 +1,3 @@
+$kind: collection
+name: Practice Auth Smoke
+description: Unauthenticated checks only; no AI calls.

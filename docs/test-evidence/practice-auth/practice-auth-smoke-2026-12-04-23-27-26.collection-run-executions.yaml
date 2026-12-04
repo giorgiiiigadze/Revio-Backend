@@ -1,0 +1,579 @@
+---
+kind: postman-cli-collection-run-executions
+schemaVersion: 1
+runId: 7d6d0651-ac8a-4683-891b-bff658be9834
+summaryFile: practice-auth-smoke-2026-12-04-23-27-26.collection-run-summary.yaml
+collection:
+  id: 298a7e60c2535b04174953d4
+  name: Practice Auth Smoke
+generatedAt: '2026-12-04T19:27:26.123Z'
+---
+iteration: 0
+cursorRef: cdcd4863-d8e9-4226-89f4-7040776a42a6
+protocol: http
+item:
+  id: f59dd9f7fb73cfa04f8111be
+  name: listPracticeSessions requires JWT
+  folders: []
+  fullName: listPracticeSessions requires JWT
+  parent: null
+request:
+  method: GET
+  url: http://127.0.0.1:8765/api/practice/sessions/
+  headers:
+    - key: Cache-Control
+      value: no-cache
+      system: true
+    - key: Postman-Token
+      value: 45a0a03f-bca3-420d-817d-962acbd32850
+      system: true
+    - key: Host
+      value: 127.0.0.1:8765
+      system: true
+    - key: User-Agent
+      value: PostmanRuntime/2.18.0
+      system: true
+    - key: Accept
+      value: '*/*'
+      system: true
+    - key: Accept-Encoding
+      value: gzip, deflate, br
+      system: true
+    - key: Connection
+      value: keep-alive
+      system: true
+  body:
+    type: none
+response:
+  id: null
+  code: 401
+  status: Unauthorized
+  responseTime: 13.4375
+  responseSize: 58
+  headers:
+    - key: Date
+      value: Fri, 04 Dec 2026 19:27:26 GMT
+    - key: Server
+      value: WSGIServer/0.2 CPython/3.12.15
+    - key: Content-Type
+      value: application/json
+    - key: WWW-Authenticate
+      value: Bearer realm="api"
+    - key: Allow
+      value: GET, POST, HEAD, OPTIONS
+    - key: X-Frame-Options
+      value: DENY
+    - key: Content-Length
+      value: '58'
+    - key: X-Content-Type-Options
+      value: nosniff
+    - key: Referrer-Policy
+      value: same-origin
+    - key: Cross-Origin-Opener-Policy
+      value: same-origin
+  body: '{"detail":"Authentication credentials were not provided."}'
+tests:
+  - name: Rejects missing JWT
+    status: passed
+errors: []
+---
+iteration: 0
+cursorRef: 2a71ad1a-07cd-41c1-9745-18e090d988ed
+protocol: http
+item:
+  id: bede4a119fb3e320cdb9c267
+  name: createPracticeSession requires JWT
+  folders: []
+  fullName: createPracticeSession requires JWT
+  parent: null
+request:
+  method: POST
+  url: http://127.0.0.1:8765/api/practice/sessions/
+  headers:
+    - key: Cache-Control
+      value: no-cache
+      system: true
+    - key: Postman-Token
+      value: 58dffa37-a78b-4869-b57c-c0d1e7e7a89f
+      system: true
+    - key: Content-Length
+      value: '0'
+      system: true
+    - key: Host
+      value: 127.0.0.1:8765
+      system: true
+    - key: User-Agent
+      value: PostmanRuntime/2.18.0
+      system: true
+    - key: Accept
+      value: '*/*'
+      system: true
+    - key: Accept-Encoding
+      value: gzip, deflate, br
+      system: true
+    - key: Connection
+      value: keep-alive
+      system: true
+  body:
+    type: none
+response:
+  id: null
+  code: 401
+  status: Unauthorized
+  responseTime: 1.0699580000000424
+  responseSize: 58
+  headers:
+    - key: Date
+      value: Fri, 04 Dec 2026 19:27:26 GMT
+    - key: Server
+      value: WSGIServer/0.2 CPython/3.12.15
+    - key: Content-Type
+      value: application/json
+    - key: WWW-Authenticate
+      value: Bearer realm="api"
+    - key: Allow
+      value: GET, POST, HEAD, OPTIONS
+    - key: X-Frame-Options
+      value: DENY
+    - key: Content-Length
+      value: '58'
+    - key: X-Content-Type-Options
+      value: nosniff
+    - key: Referrer-Policy
+      value: same-origin
+    - key: Cross-Origin-Opener-Policy
+      value: same-origin
+  body: '{"detail":"Authentication credentials were not provided."}'
+tests:
+  - name: Rejects missing JWT
+    status: passed
+errors: []
+---
+iteration: 0
+cursorRef: 735eeeba-d596-4b98-b6b7-a08c43bff180
+protocol: http
+item:
+  id: 20a4052ae4ad08c04701eb73
+  name: retrievePracticeSession requires JWT
+  folders: []
+  fullName: retrievePracticeSession requires JWT
+  parent: null
+request:
+  method: GET
+  url: http://127.0.0.1:8765/api/practice/sessions/00000000-0000-0000-0000-000000000001/
+  headers:
+    - key: Cache-Control
+      value: no-cache
+      system: true
+    - key: Postman-Token
+      value: 555ae168-e1a7-4daa-9db8-d10ec54da283
+      system: true
+    - key: Host
+      value: 127.0.0.1:8765
+      system: true
+    - key: User-Agent
+      value: PostmanRuntime/2.18.0
+      system: true
+    - key: Accept
+      value: '*/*'
+      system: true
+    - key: Accept-Encoding
+      value: gzip, deflate, br
+      system: true
+    - key: Connection
+      value: keep-alive
+      system: true
+  body:
+    type: none
+response:
+  id: null
+  code: 401
+  status: Unauthorized
+  responseTime: 0.8189159999999447
+  responseSize: 58
+  headers:
+    - key: Date
+      value: Fri, 04 Dec 2026 19:27:26 GMT
+    - key: Server
+      value: WSGIServer/0.2 CPython/3.12.15
+    - key: Content-Type
+      value: application/json
+    - key: WWW-Authenticate
+      value: Bearer realm="api"
+    - key: Allow
+      value: GET, HEAD, OPTIONS
+    - key: X-Frame-Options
+      value: DENY
+    - key: Content-Length
+      value: '58'
+    - key: X-Content-Type-Options
+      value: nosniff
+    - key: Referrer-Policy
+      value: same-origin
+    - key: Cross-Origin-Opener-Policy
+      value: same-origin
+  body: '{"detail":"Authentication credentials were not provided."}'
+tests:
+  - name: Rejects missing JWT
+    status: passed
+errors: []
+---
+iteration: 0
+cursorRef: 5f021628-79de-4f86-adbb-7c7c86db5ef2
+protocol: http
+item:
+  id: b529ca4cf842f524d4da4901
+  name: answerPracticeSession requires JWT
+  folders: []
+  fullName: answerPracticeSession requires JWT
+  parent: null
+request:
+  method: POST
+  url: http://127.0.0.1:8765/api/practice/sessions/00000000-0000-0000-0000-000000000001/answer/
+  headers:
+    - key: Cache-Control
+      value: no-cache
+      system: true
+    - key: Postman-Token
+      value: 8c699e1a-736d-470f-bdfc-ab8238a3ee5a
+      system: true
+    - key: Content-Length
+      value: '0'
+      system: true
+    - key: Host
+      value: 127.0.0.1:8765
+      system: true
+    - key: User-Agent
+      value: PostmanRuntime/2.18.0
+      system: true
+    - key: Accept
+      value: '*/*'
+      system: true
+    - key: Accept-Encoding
+      value: gzip, deflate, br
+      system: true
+    - key: Connection
+      value: keep-alive
+      system: true
+  body:
+    type: none
+response:
+  id: null
+  code: 401
+  status: Unauthorized
+  responseTime: 1.084292000000005
+  responseSize: 58
+  headers:
+    - key: Date
+      value: Fri, 04 Dec 2026 19:27:26 GMT
+    - key: Server
+      value: WSGIServer/0.2 CPython/3.12.15
+    - key: Content-Type
+      value: application/json
+    - key: WWW-Authenticate
+      value: Bearer realm="api"
+    - key: Allow
+      value: POST, OPTIONS
+    - key: X-Frame-Options
+      value: DENY
+    - key: Content-Length
+      value: '58'
+    - key: X-Content-Type-Options
+      value: nosniff
+    - key: Referrer-Policy
+      value: same-origin
+    - key: Cross-Origin-Opener-Policy
+      value: same-origin
+  body: '{"detail":"Authentication credentials were not provided."}'
+tests:
+  - name: Rejects missing JWT
+    status: passed
+errors: []
+---
+iteration: 0
+cursorRef: a44381a0-f7a8-4216-9b19-bc4d8fc6a04f
+protocol: http
+item:
+  id: b16e862b8c95bffa4c2b1889
+  name: revealPracticeSession requires JWT
+  folders: []
+  fullName: revealPracticeSession requires JWT
+  parent: null
+request:
+  method: POST
+  url: http://127.0.0.1:8765/api/practice/sessions/00000000-0000-0000-0000-000000000001/reveal/
+  headers:
+    - key: Cache-Control
+      value: no-cache
+      system: true
+    - key: Postman-Token
+      value: 4849a2ea-8b58-4760-895e-a8a23becc05a
+      system: true
+    - key: Content-Length
+      value: '0'
+      system: true
+    - key: Host
+      value: 127.0.0.1:8765
+      system: true
+    - key: User-Agent
+      value: PostmanRuntime/2.18.0
+      system: true
+    - key: Accept
+      value: '*/*'
+      system: true
+    - key: Accept-Encoding
+      value: gzip, deflate, br
+      system: true
+    - key: Connection
+      value: keep-alive
+      system: true
+  body:
+    type: none
+response:
+  id: null
+  code: 401
+  status: Unauthorized
+  responseTime: 0.7810420000000704
+  responseSize: 58
+  headers:
+    - key: Date
+      value: Fri, 04 Dec 2026 19:27:26 GMT
+    - key: Server
+      value: WSGIServer/0.2 CPython/3.12.15
+    - key: Content-Type
+      value: application/json
+    - key: WWW-Authenticate
+      value: Bearer realm="api"
+    - key: Allow
+      value: POST, OPTIONS
+    - key: X-Frame-Options
+      value: DENY
+    - key: Content-Length
+      value: '58'
+    - key: X-Content-Type-Options
+      value: nosniff
+    - key: Referrer-Policy
+      value: same-origin
+    - key: Cross-Origin-Opener-Policy
+      value: same-origin
+  body: '{"detail":"Authentication credentials were not provided."}'
+tests:
+  - name: Rejects missing JWT
+    status: passed
+errors: []
+---
+iteration: 0
+cursorRef: 45d55327-2631-413e-b9cf-b4fd5e392ad8
+protocol: http
+item:
+  id: c65a1bf09cee4732ca66c639
+  name: skipPracticeSession requires JWT
+  folders: []
+  fullName: skipPracticeSession requires JWT
+  parent: null
+request:
+  method: POST
+  url: http://127.0.0.1:8765/api/practice/sessions/00000000-0000-0000-0000-000000000001/skip/
+  headers:
+    - key: Cache-Control
+      value: no-cache
+      system: true
+    - key: Postman-Token
+      value: 924285dd-01cb-407b-a15a-391ec28682a2
+      system: true
+    - key: Content-Length
+      value: '0'
+      system: true
+    - key: Host
+      value: 127.0.0.1:8765
+      system: true
+    - key: User-Agent
+      value: PostmanRuntime/2.18.0
+      system: true
+    - key: Accept
+      value: '*/*'
+      system: true
+    - key: Accept-Encoding
+      value: gzip, deflate, br
+      system: true
+    - key: Connection
+      value: keep-alive
+      system: true
+  body:
+    type: none
+response:
+  id: null
+  code: 401
+  status: Unauthorized
+  responseTime: 0.831833999999958
+  responseSize: 58
+  headers:
+    - key: Date
+      value: Fri, 04 Dec 2026 19:27:26 GMT
+    - key: Server
+      value: WSGIServer/0.2 CPython/3.12.15
+    - key: Content-Type
+      value: application/json
+    - key: WWW-Authenticate
+      value: Bearer realm="api"
+    - key: Allow
+      value: POST, OPTIONS
+    - key: X-Frame-Options
+      value: DENY
+    - key: Content-Length
+      value: '58'
+    - key: X-Content-Type-Options
+      value: nosniff
+    - key: Referrer-Policy
+      value: same-origin
+    - key: Cross-Origin-Opener-Policy
+      value: same-origin
+  body: '{"detail":"Authentication credentials were not provided."}'
+tests:
+  - name: Rejects missing JWT
+    status: passed
+errors: []
+---
+iteration: 0
+cursorRef: 80aa9cd8-73bc-4755-b342-30e20ac2f319
+protocol: http
+item:
+  id: a715dc4709a7b31e8264979b
+  name: completePracticeSession requires JWT
+  folders: []
+  fullName: completePracticeSession requires JWT
+  parent: null
+request:
+  method: POST
+  url: http://127.0.0.1:8765/api/practice/sessions/00000000-0000-0000-0000-000000000001/complete/
+  headers:
+    - key: Cache-Control
+      value: no-cache
+      system: true
+    - key: Postman-Token
+      value: 6ee092d3-ac58-40f0-aca1-998da12245c1
+      system: true
+    - key: Content-Length
+      value: '0'
+      system: true
+    - key: Host
+      value: 127.0.0.1:8765
+      system: true
+    - key: User-Agent
+      value: PostmanRuntime/2.18.0
+      system: true
+    - key: Accept
+      value: '*/*'
+      system: true
+    - key: Accept-Encoding
+      value: gzip, deflate, br
+      system: true
+    - key: Connection
+      value: keep-alive
+      system: true
+  body:
+    type: none
+response:
+  id: null
+  code: 401
+  status: Unauthorized
+  responseTime: 0.6522919999999885
+  responseSize: 58
+  headers:
+    - key: Date
+      value: Fri, 04 Dec 2026 19:27:26 GMT
+    - key: Server
+      value: WSGIServer/0.2 CPython/3.12.15
+    - key: Content-Type
+      value: application/json
+    - key: WWW-Authenticate
+      value: Bearer realm="api"
+    - key: Allow
+      value: POST, OPTIONS
+    - key: X-Frame-Options
+      value: DENY
+    - key: Content-Length
+      value: '58'
+    - key: X-Content-Type-Options
+      value: nosniff
+    - key: Referrer-Policy
+      value: same-origin
+    - key: Cross-Origin-Opener-Policy
+      value: same-origin
+  body: '{"detail":"Authentication credentials were not provided."}'
+tests:
+  - name: Rejects missing JWT
+    status: passed
+errors: []
+---
+iteration: 0
+cursorRef: 920e334f-1db8-486b-aeae-6b5b517f2a99
+protocol: http
+item:
+  id: 5e41e57ac754ab65eec4060f
+  name: abandonPracticeSession requires JWT
+  folders: []
+  fullName: abandonPracticeSession requires JWT
+  parent: null
+request:
+  method: POST
+  url: http://127.0.0.1:8765/api/practice/sessions/00000000-0000-0000-0000-000000000001/abandon/
+  headers:
+    - key: Cache-Control
+      value: no-cache
+      system: true
+    - key: Postman-Token
+      value: a4cdd7be-07c3-4c05-9eb2-c6b4bae7c752
+      system: true
+    - key: Content-Length
+      value: '0'
+      system: true
+    - key: Host
+      value: 127.0.0.1:8765
+      system: true
+    - key: User-Agent
+      value: PostmanRuntime/2.18.0
+      system: true
+    - key: Accept
+      value: '*/*'
+      system: true
+    - key: Accept-Encoding
+      value: gzip, deflate, br
+      system: true
+    - key: Connection
+      value: keep-alive
+      system: true
+  body:
+    type: none
+response:
+  id: null
+  code: 401
+  status: Unauthorized
+  responseTime: 0.5647500000000036
+  responseSize: 58
+  headers:
+    - key: Date
+      value: Fri, 04 Dec 2026 19:27:26 GMT
+    - key: Server
+      value: WSGIServer/0.2 CPython/3.12.15
+    - key: Content-Type
+      value: application/json
+    - key: WWW-Authenticate
+      value: Bearer realm="api"
+    - key: Allow
+      value: POST, OPTIONS
+    - key: X-Frame-Options
+      value: DENY
+    - key: Content-Length
+      value: '58'
+    - key: X-Content-Type-Options
+      value: nosniff
+    - key: Referrer-Policy
+      value: same-origin
+    - key: Cross-Origin-Opener-Policy
+      value: same-origin
+  body: '{"detail":"Authentication credentials were not provided."}'
+tests:
+  - name: Rejects missing JWT
+    status: passed
+errors: []

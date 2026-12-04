@@ -1,0 +1,4 @@
+workflows:
+  syncSpecToCollection:
+    - spec: ../postman/specs/practice.openapi.json
+      collection: ../postman/collections/Revio Practice

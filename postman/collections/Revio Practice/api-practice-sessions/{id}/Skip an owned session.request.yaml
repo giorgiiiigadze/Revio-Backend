@@ -1,0 +1,20 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/practice/sessions/:id/skip/"
+method: POST
+headers:
+  Content-Type: application/json
+pathVariables:
+  - key: id
+    value: 2df9d81d-0c3a-38ed-1088-6dd983e0842e
+    disabled: false
+    description: "(Required) "
+body:
+  type: json
+  content: |-
+    {
+      "exercise_id": "0b80a8f2-df9d-a541-b916-3e67c6651627"
+    }
+settings: {}
+examples: ./.resources/Skip an owned session.resources/examples
+order: 4000

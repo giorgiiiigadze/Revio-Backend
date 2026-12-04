@@ -1,0 +1,48 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/practice/sessions/:id/abandon/"
+  method: POST
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Accept
+      value: application/json
+  pathVariables:
+    - key: id
+      value: 2df9d81d-0c3a-38ed-1088-6dd983e0842e
+      disabled: false
+      description: "(Required) "
+  body:
+    type: json
+    content: "{}"
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "total_exercises": 1760,
+        "answered_exercises": 9604,
+        "skipped_exercises": 9784,
+        "objective_answer_count": 9100,
+        "correct_answers": 1547,
+        "partially_correct_answers": 4926,
+        "incorrect_answers": 6548,
+        "objective_accuracy_percentage": 597.055722028017,
+        "average_objective_score": 9506.104800384492,
+        "duration_seconds": 6830.693676602095,
+        "completed_at": "2012-02-23T23:50:09.690Z",
+        "session_id": "9a36414f-7f0c-1418-d026-da893e14e443",
+        "status": "string",
+        "flashcard_ratings": {
+          "again": 1237,
+          "hard": 6262,
+          "good": 6919,
+          "easy": 6855
+        }
+      }
+order: 1000

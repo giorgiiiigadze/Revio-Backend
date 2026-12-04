@@ -1,0 +1,9 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/practice/sessions/?status=in_progress"
+method: GET
+queryParams:
+  status: in_progress
+settings: {}
+examples: ./.resources/Paginated practice history.resources/examples
+order: 1000

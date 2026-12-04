@@ -1,0 +1,146 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/practice/sessions/"
+  method: POST
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Accept
+      value: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "scope_type": "source",
+        "scope_id": "2fc45f00-9508-45b9-131c-8bd86d541cbc",
+        "size": 21
+      }
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": "16f7815e-b173-60d1-9957-81b048403d46",
+        "status": "abandoned",
+        "exercises": [
+          {
+            "id": "6e09c43d-9c22-c7ea-ae1b-d5f0a8653f39",
+            "concept_id": "64c58079-ddd4-0d0b-2f26-a0ee14289a1b",
+            "exercise_type": "active_recall",
+            "question": "string",
+            "content": {},
+            "difficulty": "hard",
+            "position": 4472,
+            "skipped_at": "2019-09-05T20:07:33.223Z",
+            "revealed_at": "1973-06-20T11:21:56.516Z",
+            "attempt": {
+              "attempt_id": "c0c35f8f-d29d-454a-df33-07a5cab74a08",
+              "submission_id": "3b641057-960b-10d7-6cb5-f7dda9f934c1",
+              "exercise_id": "c373549d-581e-5bd3-70e5-fc85705f3069",
+              "evaluation_status": "failed",
+              "is_correct": true,
+              "score": 0.5268513727933168,
+              "submitted_answer": {},
+              "evaluation_method": "deterministic",
+              "feedback": "string",
+              "assessment": "partially_correct",
+              "rating": "again",
+              "correct_answer": {},
+              "explanation": "string",
+              "created_at": "1964-10-15T15:25:24.174Z",
+              "evaluated_at": "1992-08-10T00:38:08.430Z",
+              "demonstrated_key_points": [
+                "string",
+                "string"
+              ],
+              "missing_key_points": [
+                "string",
+                "string"
+              ],
+              "misconceptions": [
+                "string",
+                "string"
+              ]
+            },
+            "correct_answer": {},
+            "explanation": "string"
+          },
+          {
+            "id": "dad86f81-4ca6-46f5-b189-02ec6337c47d",
+            "concept_id": "a6107b5c-55fc-2bf5-3373-41be02a50ee9",
+            "exercise_type": "flashcard",
+            "question": "string",
+            "content": {},
+            "difficulty": "easy",
+            "position": 3693,
+            "skipped_at": "2000-02-03T15:40:48.206Z",
+            "revealed_at": "2000-06-25T22:53:50.404Z",
+            "attempt": {
+              "attempt_id": "3dcbffa3-5cf1-7f36-752d-b11a74cd839c",
+              "submission_id": "8ecf9a1a-7178-b102-0121-a569e4d0a2bf",
+              "exercise_id": "d7c61a4f-21af-ddae-0329-dfd638ea97a9",
+              "evaluation_status": "failed",
+              "is_correct": true,
+              "score": 0.48396560666151345,
+              "submitted_answer": {},
+              "evaluation_method": "ai",
+              "feedback": "string",
+              "assessment": "partially_correct",
+              "rating": "hard",
+              "correct_answer": {},
+              "explanation": "string",
+              "created_at": "1951-08-16T06:02:23.809Z",
+              "evaluated_at": "1966-10-02T03:25:40.675Z",
+              "demonstrated_key_points": [
+                "string",
+                "string"
+              ],
+              "missing_key_points": [
+                "string",
+                "string"
+              ],
+              "misconceptions": [
+                "string",
+                "string"
+              ]
+            },
+            "correct_answer": {},
+            "explanation": "string"
+          }
+        ],
+        "total_exercises": 3455,
+        "answered_exercises": 9304,
+        "scope_type": "string",
+        "scope_id": "5d2b1d12-9221-8d30-cbf8-0d3ab1e08a78",
+        "session_type": "practice",
+        "started_at": "1983-02-08T19:30:29.910Z",
+        "completed_at": "2018-08-03T15:28:13.372Z",
+        "skipped_exercises": 1704,
+        "results": {
+          "total_exercises": 2295,
+          "answered_exercises": 5248,
+          "skipped_exercises": 6468,
+          "objective_answer_count": 9357,
+          "correct_answers": 6982,
+          "partially_correct_answers": 9093,
+          "incorrect_answers": 9773,
+          "objective_accuracy_percentage": 7470.965962857008,
+          "average_objective_score": 6889.689385425299,
+          "duration_seconds": 9154.841431882232,
+          "completed_at": "1949-12-05T03:43:40.215Z",
+          "session_id": "63937f68-8640-3e44-9d64-3eb9b9a2d7c0",
+          "status": "string",
+          "flashcard_ratings": {
+            "again": 8376,
+            "hard": 9540,
+            "good": 679,
+            "easy": 4632
+          }
+        }
+      }
+order: 1000

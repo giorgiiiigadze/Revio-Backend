@@ -1,0 +1,63 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/practice/sessions/:id/answer/"
+  method: POST
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Accept
+      value: application/json
+  pathVariables:
+    - key: id
+      value: 2df9d81d-0c3a-38ed-1088-6dd983e0842e
+      disabled: false
+      description: "(Required) "
+  body:
+    type: json
+    content: |-
+      {
+        "exercise_id": "26c9627c-0224-abe8-d70c-67d94d3a0bca",
+        "submission_id": "8e9ba718-5468-ca96-6066-adae2e124138",
+        "answer": {},
+        "response_time_ms": 67249520,
+        "retry_failed": false
+      }
+response:
+  statusCode: 202
+  statusText: Accepted
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "attempt_id": "c572d5c8-fda3-281d-bb12-57c1eaa0b0ea",
+        "submission_id": "3e7ae2d0-844c-9701-f226-706bae2c0bec",
+        "exercise_id": "788e2279-2a68-22ed-76e3-8a61ac16e8e3",
+        "evaluation_status": "pending",
+        "is_correct": false,
+        "score": 0.18408520123921335,
+        "submitted_answer": {},
+        "evaluation_method": "deterministic",
+        "feedback": "string",
+        "assessment": "irrelevant",
+        "rating": "good",
+        "correct_answer": {},
+        "explanation": "string",
+        "created_at": "2001-04-29T09:41:53.684Z",
+        "evaluated_at": "2009-08-27T05:34:15.232Z",
+        "demonstrated_key_points": [
+          "string",
+          "string"
+        ],
+        "missing_key_points": [
+          "string",
+          "string"
+        ],
+        "misconceptions": [
+          "string",
+          "string"
+        ]
+      }
+order: 2000

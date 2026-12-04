@@ -1,0 +1,12 @@
+$kind: http-request
+name: createPracticeSession requires JWT
+method: POST
+url: http://127.0.0.1:8765/api/practice/sessions/
+order: 1
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test("Rejects missing JWT", function () {
+        pm.response.to.have.status(401);
+      });

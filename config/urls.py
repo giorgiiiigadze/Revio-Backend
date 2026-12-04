@@ -4,7 +4,10 @@ from rest_framework.routers import SimpleRouter
 from sources.views import SourceMaterialViewSet
 from knowledge.views import ConceptViewSet, SubjectViewSet, TopicViewSet
 
+from exercises.practice_views import PracticeViewSet
+
 router = SimpleRouter()
+router.register('practice/sessions', PracticeViewSet, basename='practice-session')
 router.register("sources", SourceMaterialViewSet, basename="source")
 router.register("subjects", SubjectViewSet, basename="subject")
 router.register("topics", TopicViewSet, basename="topic")

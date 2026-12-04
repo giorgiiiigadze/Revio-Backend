@@ -1,0 +1,18 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/practice/sessions/"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "scope_type": "source",
+      "scope_id": "2fc45f00-9508-45b9-131c-8bd86d541cbc",
+      "size": 21
+    }
+settings: {}
+examples: ./.resources/Create an ordered session from existing exercises.resources/examples
+order: 2000

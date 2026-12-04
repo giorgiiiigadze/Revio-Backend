@@ -1,0 +1,67 @@
+kind: postman-cli-collection-run-summary
+schemaVersion: 1
+runId: 7d6d0651-ac8a-4683-891b-bff658be9834
+state: completed
+generatedAt: '2026-12-04T19:27:26.300Z'
+files:
+  summary: practice-auth-smoke-2026-12-04-23-27-26.collection-run-summary.yaml
+  executions: practice-auth-smoke-2026-12-04-23-27-26.collection-run-executions.yaml
+meta:
+  collection:
+    id: 298a7e60c2535b04174953d4
+    name: Practice Auth Smoke
+    description: null
+  environment:
+    id: 8c0ffdd6-e43c-4676-9f4b-2419c27e2e22
+    name: null
+  started: '2026-12-04T19:27:26.139Z'
+  completed: '2026-12-04T19:27:26.300Z'
+  durationMs: 161
+environment:
+  cli:
+    version: 1.96.0
+    userAgent: Postman CLI/1.96.0
+    agent: codex
+  system:
+    os:
+      type: Darwin
+      platform: darwin
+      arch: arm64
+      release: 25.5.0
+    hardware:
+      cpus: 10
+      totalMemory: 17179869184
+  isCI: false
+  ci: null
+  git:
+    branch: main
+    commit: c433aadf3facd5e2aeed799102f0c4d572067644
+    commitShort: c433aad
+    remoteUrl: https://github.com/giorgiiiigadze/Revio-Backend.git
+    dirty: true
+stats:
+  iterations:
+    executed: 1
+    errors: 0
+  executedRequests:
+    executed: 8
+    errors: 0
+  prerequestScripts:
+    executed: 0
+    errors: 0
+  postresponseScripts:
+    executed: 8
+    errors: 0
+  tests:
+    executed: 8
+    failed: 0
+  timeStats:
+    responseAverage: 2.4050730000000016
+    responseMin: 0.5647500000000036
+    responseMax: 13.4375
+    responseStandardDeviation: 4.173261938677826
+transfers:
+  responseTotal: 464
+failures: []
+executionsRecorded: 8
+simulation: null
