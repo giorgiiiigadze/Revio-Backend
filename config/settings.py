@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "knowledge",
     "ai",
     "exercises",
+    "recalls",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -135,4 +136,12 @@ REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'].update({
     'practice_create':env('PRACTICE_CREATE_RATE',default='30/hour'),
     'practice_answer':env('PRACTICE_ANSWER_RATE',default='120/hour'),
     'practice_read':env('PRACTICE_READ_RATE',default='120/minute'),
+})
+
+FSRS_DESIRED_RETENTION = env.float('FSRS_DESIRED_RETENTION', default=0.90)
+if not 0 < FSRS_DESIRED_RETENTION < 1:
+    raise ImproperlyConfigured('FSRS_DESIRED_RETENTION must be between 0 and 1, exclusively.')
+REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'].update({
+    'recall_read': env('RECALL_READ_RATE', default='120/minute'),
+    'recall_create': env('RECALL_CREATE_RATE', default='30/hour'),
 })

@@ -1,0 +1,12 @@
+$kind: collection
+name: Recall Auth Smoke
+description: Unauthenticated only. No learning data writes or AI requests.
+variables:
+  baseUrl: 'http://127.0.0.1:8000'
+auth:
+  type: noauth
+scripts:
+  - type: http:afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('JWT required', () => pm.response.to.have.status(401));

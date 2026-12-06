@@ -1,5 +1,6 @@
 import uuid
 from collections import defaultdict, deque
+import logging
 from datetime import timedelta
 from django.conf import settings
 from django.db import transaction, IntegrityError
@@ -71,6 +72,11 @@ def create_session(user, scope_type, scope_id, size):
     if not selected:
         raise ValidationError('No existing exercises are available for this scope.')
     session = ReviewSession.objects.create(user=user, scope_type=scope_type, scope_id=scope_id)
+    assign_exercises(session, selected)
+    return session
+
+
+def assign_exercises(session, selected):
     rows = []
     for position, exercise in enumerate(selected):
         presentation = dict(ExerciseSerializer(exercise).data)
@@ -80,7 +86,6 @@ def create_session(user, scope_type, scope_id, size):
         rows.append(ReviewSessionExercise(session=session, exercise=exercise, original_exercise_id=exercise.pk,
                     concept_id_snapshot=exercise.concept_id, snapshot=snapshot, position=position))
     ReviewSessionExercise.objects.bulk_create(rows)
-    return session
 
 
 def attempt_data(attempt):
@@ -109,12 +114,12 @@ def session_data(session):
         if row.revealed_at:
             data.update(correct_answer=row.snapshot['correct_answer'], explanation=row.snapshot['explanation'])
         exercises.append(data)
-    return {'id':str(session.pk), 'scope_type':session.scope_type, 'scope_id':str(session.scope_id),
+    return {'id':str(session.pk), 'scope_type':session.scope_type, 'scope_id':str(session.scope_id) if session.scope_id else None,
             'session_type':session.session_type, 'status':session.status, 'started_at':session.started_at,
             'completed_at':session.completed_at, 'total_exercises':len(rows),
             'answered_exercises':sum(hasattr(r,'attempt') and r.attempt.evaluation_status == 'completed' for r in rows),
             'skipped_exercises':sum(r.skipped_at is not None for r in rows), 'exercises':exercises,
-            'results':session.results}
+            'results':session.results, **({'selection_skips': session.selection_skips} if session.session_type == 'recall' else {})}
 
 
 @transaction.atomic
@@ -246,6 +251,7 @@ def calculate_results(session):
 
 @transaction.atomic
 def finalize(user, pk, abandon=False):
+    User.objects.select_for_update().get(pk=user.pk)
     session = owned_session(user, pk, lock=True)
     target = 'abandoned' if abandon else 'completed'
     if session.status == target:
@@ -263,5 +269,14 @@ def finalize(user, pk, abandon=False):
     session.status = target
     session.completed_at = timezone.now()
     session.results = calculate_results(session)
+    if not abandon:
+        from recalls.services.scheduling import schedule_session, SchedulingUnavailable
+        try:
+            session.results.update(schedule_session(session, rows))
+        except SchedulingUnavailable:
+            raise
+        except Exception:
+            logging.getLogger(__name__).exception('Recall persistence failed for session %s', session.pk)
+            raise SchedulingUnavailable() from None
     session.save()
     return session.results

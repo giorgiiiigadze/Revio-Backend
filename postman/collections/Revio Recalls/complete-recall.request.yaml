@@ -1,0 +1,16 @@
+$kind: http-request
+method: POST
+url: "{{baseUrl}}/api/practice/sessions/{{sessionId}}/complete/"
+order: 8000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Authenticated request succeeds', () => pm.expect(pm.response.code).to.be.within(200,299));
+      pm.test('Scheduling results are returned',()=>pm.expect(pm.response.json().recall_updates).to.be.an('array'));

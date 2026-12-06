@@ -1,5 +1,10 @@
 # Practice API and SwiftUI integration
 
+Practice and scheduled recall sessions share these endpoints. Completion now adds
+`recall_updates` and `recall_skips`; old results may omit them. Session history adds
+`session_type`. Recall sessions can have `scope_type: "all"` and `scope_id: null`.
+See [recall scheduling](recalls.md) for creation, rating and retry behavior.
+
 All routes require `Authorization: Bearer <access token>` from the existing JWT login.
 The prefix is `/api/practice/sessions/`; preserve trailing slashes.
 

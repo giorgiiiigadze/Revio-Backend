@@ -1,0 +1,501 @@
+---
+kind: postman-cli-collection-run-executions
+schemaVersion: 1
+runId: be17f5f2-38ed-4302-bce7-58a73e285493
+summaryFile: recall-auth-smoke-2026-12-06-13-20-47.collection-run-summary.yaml
+collection:
+  id: 2f2e10e1e2eacd6cdb1068f2
+  name: Recall Auth Smoke
+generatedAt: '2026-12-06T09:20:47.257Z'
+---
+iteration: 0
+cursorRef: c48d715e-9e19-4b7a-a4e3-bf3f0673f5dd
+protocol: http
+item:
+  id: 25b24147d6377d6f02cda003
+  name: summary
+  folders: []
+  fullName: summary
+  parent: null
+request:
+  method: GET
+  url: http://127.0.0.1:8765/api/recalls/summary/
+  headers:
+    - key: Cache-Control
+      value: no-cache
+      system: true
+    - key: Postman-Token
+      value: 62b402b4-2daf-45e2-b8b3-c756a7772baa
+      system: true
+    - key: Host
+      value: 127.0.0.1:8765
+      system: true
+    - key: User-Agent
+      value: PostmanRuntime/2.18.0
+      system: true
+    - key: Accept
+      value: '*/*'
+      system: true
+    - key: Accept-Encoding
+      value: gzip, deflate, br
+      system: true
+    - key: Connection
+      value: keep-alive
+      system: true
+  body:
+    type: none
+response:
+  id: null
+  code: 401
+  status: Unauthorized
+  responseTime: 5.042624999999987
+  responseSize: 58
+  headers:
+    - key: Date
+      value: Sun, 06 Dec 2026 09:20:47 GMT
+    - key: Server
+      value: WSGIServer/0.2 CPython/3.12.15
+    - key: Content-Type
+      value: application/json
+    - key: WWW-Authenticate
+      value: Bearer realm="api"
+    - key: Allow
+      value: GET, HEAD, OPTIONS
+    - key: X-Frame-Options
+      value: DENY
+    - key: Content-Length
+      value: '58'
+    - key: X-Content-Type-Options
+      value: nosniff
+    - key: Referrer-Policy
+      value: same-origin
+    - key: Cross-Origin-Opener-Policy
+      value: same-origin
+  body: '{"detail":"Authentication credentials were not provided."}'
+tests:
+  - name: JWT required
+    status: passed
+errors: []
+---
+iteration: 0
+cursorRef: 0bc989d6-ceaf-4774-94bc-1f478327bdb1
+protocol: http
+item:
+  id: aceef92d9db6f70424d7c57e
+  name: due
+  folders: []
+  fullName: due
+  parent: null
+request:
+  method: GET
+  url: http://127.0.0.1:8765/api/recalls/due/
+  headers:
+    - key: Cache-Control
+      value: no-cache
+      system: true
+    - key: Postman-Token
+      value: a30b063d-2691-498a-b533-e0577dfe4ee1
+      system: true
+    - key: Host
+      value: 127.0.0.1:8765
+      system: true
+    - key: User-Agent
+      value: PostmanRuntime/2.18.0
+      system: true
+    - key: Accept
+      value: '*/*'
+      system: true
+    - key: Accept-Encoding
+      value: gzip, deflate, br
+      system: true
+    - key: Connection
+      value: keep-alive
+      system: true
+  body:
+    type: none
+response:
+  id: null
+  code: 401
+  status: Unauthorized
+  responseTime: 1.050375000000031
+  responseSize: 58
+  headers:
+    - key: Date
+      value: Sun, 06 Dec 2026 09:20:47 GMT
+    - key: Server
+      value: WSGIServer/0.2 CPython/3.12.15
+    - key: Content-Type
+      value: application/json
+    - key: WWW-Authenticate
+      value: Bearer realm="api"
+    - key: Allow
+      value: GET, HEAD, OPTIONS
+    - key: X-Frame-Options
+      value: DENY
+    - key: Content-Length
+      value: '58'
+    - key: X-Content-Type-Options
+      value: nosniff
+    - key: Referrer-Policy
+      value: same-origin
+    - key: Cross-Origin-Opener-Policy
+      value: same-origin
+  body: '{"detail":"Authentication credentials were not provided."}'
+tests:
+  - name: JWT required
+    status: passed
+errors: []
+---
+iteration: 0
+cursorRef: f98840cb-16b9-4ed3-b82e-1f8818bf467d
+protocol: http
+item:
+  id: 46b04c82d010142c038f185f
+  name: upcoming
+  folders: []
+  fullName: upcoming
+  parent: null
+request:
+  method: GET
+  url: http://127.0.0.1:8765/api/recalls/upcoming/
+  headers:
+    - key: Cache-Control
+      value: no-cache
+      system: true
+    - key: Postman-Token
+      value: 48ebec29-4d69-4608-a578-9aaa1ca41515
+      system: true
+    - key: Host
+      value: 127.0.0.1:8765
+      system: true
+    - key: User-Agent
+      value: PostmanRuntime/2.18.0
+      system: true
+    - key: Accept
+      value: '*/*'
+      system: true
+    - key: Accept-Encoding
+      value: gzip, deflate, br
+      system: true
+    - key: Connection
+      value: keep-alive
+      system: true
+  body:
+    type: none
+response:
+  id: null
+  code: 401
+  status: Unauthorized
+  responseTime: 0.9184999999999945
+  responseSize: 58
+  headers:
+    - key: Date
+      value: Sun, 06 Dec 2026 09:20:47 GMT
+    - key: Server
+      value: WSGIServer/0.2 CPython/3.12.15
+    - key: Content-Type
+      value: application/json
+    - key: WWW-Authenticate
+      value: Bearer realm="api"
+    - key: Allow
+      value: GET, HEAD, OPTIONS
+    - key: X-Frame-Options
+      value: DENY
+    - key: Content-Length
+      value: '58'
+    - key: X-Content-Type-Options
+      value: nosniff
+    - key: Referrer-Policy
+      value: same-origin
+    - key: Cross-Origin-Opener-Policy
+      value: same-origin
+  body: '{"detail":"Authentication credentials were not provided."}'
+tests:
+  - name: JWT required
+    status: passed
+errors: []
+---
+iteration: 0
+cursorRef: e2158325-0423-4a8d-b03b-713a0b6327bb
+protocol: http
+item:
+  id: 426b95db9eb6f3091af86dc6
+  name: calendar
+  folders: []
+  fullName: calendar
+  parent: null
+request:
+  method: GET
+  url: http://127.0.0.1:8765/api/recalls/schedule/
+  headers:
+    - key: Cache-Control
+      value: no-cache
+      system: true
+    - key: Postman-Token
+      value: b821f1b9-1feb-4a0a-bd49-c9af2d4af75e
+      system: true
+    - key: Host
+      value: 127.0.0.1:8765
+      system: true
+    - key: User-Agent
+      value: PostmanRuntime/2.18.0
+      system: true
+    - key: Accept
+      value: '*/*'
+      system: true
+    - key: Accept-Encoding
+      value: gzip, deflate, br
+      system: true
+    - key: Connection
+      value: keep-alive
+      system: true
+  body:
+    type: none
+response:
+  id: null
+  code: 401
+  status: Unauthorized
+  responseTime: 0.6899579999999332
+  responseSize: 58
+  headers:
+    - key: Date
+      value: Sun, 06 Dec 2026 09:20:47 GMT
+    - key: Server
+      value: WSGIServer/0.2 CPython/3.12.15
+    - key: Content-Type
+      value: application/json
+    - key: WWW-Authenticate
+      value: Bearer realm="api"
+    - key: Allow
+      value: GET, HEAD, OPTIONS
+    - key: X-Frame-Options
+      value: DENY
+    - key: Content-Length
+      value: '58'
+    - key: X-Content-Type-Options
+      value: nosniff
+    - key: Referrer-Policy
+      value: same-origin
+    - key: Cross-Origin-Opener-Policy
+      value: same-origin
+  body: '{"detail":"Authentication credentials were not provided."}'
+tests:
+  - name: JWT required
+    status: passed
+errors: []
+---
+iteration: 0
+cursorRef: 3aa172e8-3dad-4660-8ca2-01e58b24ac45
+protocol: http
+item:
+  id: da2d1358d298728fb8e57c64
+  name: concept-state
+  folders: []
+  fullName: concept-state
+  parent: null
+request:
+  method: GET
+  url: http://127.0.0.1:8765/api/concepts/00000000-0000-4000-8000-000000000002/recall/
+  headers:
+    - key: Cache-Control
+      value: no-cache
+      system: true
+    - key: Postman-Token
+      value: 47c134ab-3d8b-4314-a5a7-f85126cdfa31
+      system: true
+    - key: Host
+      value: 127.0.0.1:8765
+      system: true
+    - key: User-Agent
+      value: PostmanRuntime/2.18.0
+      system: true
+    - key: Accept
+      value: '*/*'
+      system: true
+    - key: Accept-Encoding
+      value: gzip, deflate, br
+      system: true
+    - key: Connection
+      value: keep-alive
+      system: true
+  body:
+    type: none
+response:
+  id: null
+  code: 401
+  status: Unauthorized
+  responseTime: 0.9599999999999227
+  responseSize: 58
+  headers:
+    - key: Date
+      value: Sun, 06 Dec 2026 09:20:47 GMT
+    - key: Server
+      value: WSGIServer/0.2 CPython/3.12.15
+    - key: Content-Type
+      value: application/json
+    - key: WWW-Authenticate
+      value: Bearer realm="api"
+    - key: Allow
+      value: GET, HEAD, OPTIONS
+    - key: X-Frame-Options
+      value: DENY
+    - key: Content-Length
+      value: '58'
+    - key: X-Content-Type-Options
+      value: nosniff
+    - key: Referrer-Policy
+      value: same-origin
+    - key: Cross-Origin-Opener-Policy
+      value: same-origin
+  body: '{"detail":"Authentication credentials were not provided."}'
+tests:
+  - name: JWT required
+    status: passed
+errors: []
+---
+iteration: 0
+cursorRef: 28cf9b27-e582-4ae0-b623-95b9fd280108
+protocol: http
+item:
+  id: a1e5e5e35207ebd70a1b3f35
+  name: concept-history
+  folders: []
+  fullName: concept-history
+  parent: null
+request:
+  method: GET
+  url: http://127.0.0.1:8765/api/concepts/00000000-0000-4000-8000-000000000002/recall/history/
+  headers:
+    - key: Cache-Control
+      value: no-cache
+      system: true
+    - key: Postman-Token
+      value: f1eeaab5-0da6-4cb9-974b-4297b995acf2
+      system: true
+    - key: Host
+      value: 127.0.0.1:8765
+      system: true
+    - key: User-Agent
+      value: PostmanRuntime/2.18.0
+      system: true
+    - key: Accept
+      value: '*/*'
+      system: true
+    - key: Accept-Encoding
+      value: gzip, deflate, br
+      system: true
+    - key: Connection
+      value: keep-alive
+      system: true
+  body:
+    type: none
+response:
+  id: null
+  code: 401
+  status: Unauthorized
+  responseTime: 0.8651669999999285
+  responseSize: 58
+  headers:
+    - key: Date
+      value: Sun, 06 Dec 2026 09:20:47 GMT
+    - key: Server
+      value: WSGIServer/0.2 CPython/3.12.15
+    - key: Content-Type
+      value: application/json
+    - key: WWW-Authenticate
+      value: Bearer realm="api"
+    - key: Allow
+      value: GET, HEAD, OPTIONS
+    - key: X-Frame-Options
+      value: DENY
+    - key: Content-Length
+      value: '58'
+    - key: X-Content-Type-Options
+      value: nosniff
+    - key: Referrer-Policy
+      value: same-origin
+    - key: Cross-Origin-Opener-Policy
+      value: same-origin
+  body: '{"detail":"Authentication credentials were not provided."}'
+tests:
+  - name: JWT required
+    status: passed
+errors: []
+---
+iteration: 0
+cursorRef: 68f07dcc-7f3a-439e-ad13-fbeb80f92b1a
+protocol: http
+item:
+  id: 9afee8f86184ae19c71e5c8e
+  name: start-recall
+  folders: []
+  fullName: start-recall
+  parent: null
+request:
+  method: POST
+  url: http://127.0.0.1:8765/api/recalls/sessions/
+  headers:
+    - key: Cache-Control
+      value: no-cache
+      system: true
+    - key: Postman-Token
+      value: db467f75-9eff-46d6-a056-55e772ff3718
+      system: true
+    - key: Content-Type
+      value: application/json
+      system: true
+    - key: Content-Length
+      value: '2'
+      system: true
+    - key: Host
+      value: 127.0.0.1:8765
+      system: true
+    - key: User-Agent
+      value: PostmanRuntime/2.18.0
+      system: true
+    - key: Accept
+      value: '*/*'
+      system: true
+    - key: Accept-Encoding
+      value: gzip, deflate, br
+      system: true
+    - key: Connection
+      value: keep-alive
+      system: true
+    - key: Content-Type
+      value: application/json
+  body:
+    type: json
+    content: '{}'
+response:
+  id: null
+  code: 401
+  status: Unauthorized
+  responseTime: 0.8250000000000455
+  responseSize: 58
+  headers:
+    - key: Date
+      value: Sun, 06 Dec 2026 09:20:47 GMT
+    - key: Server
+      value: WSGIServer/0.2 CPython/3.12.15
+    - key: Content-Type
+      value: application/json
+    - key: WWW-Authenticate
+      value: Bearer realm="api"
+    - key: Allow
+      value: POST, OPTIONS
+    - key: X-Frame-Options
+      value: DENY
+    - key: Content-Length
+      value: '58'
+    - key: X-Content-Type-Options
+      value: nosniff
+    - key: Referrer-Policy
+      value: same-origin
+    - key: Cross-Origin-Opener-Policy
+      value: same-origin
+  body: '{"detail":"Authentication credentials were not provided."}'
+tests:
+  - name: JWT required
+    status: passed
+errors: []

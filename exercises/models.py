@@ -47,7 +47,7 @@ class ReviewSession(models.Model):
     user = models.ForeignKey('users.User', on_delete=models.CASCADE, related_name='review_sessions')
     # Retain scope identity even when the original content is deleted.
     scope_type = models.CharField(max_length=10)
-    scope_id = models.UUIDField()
+    scope_id = models.UUIDField(null=True)
     session_type = models.CharField(max_length=20, default='practice')
     status = models.CharField(max_length=12, default='in_progress')
     started_at = models.DateTimeField(auto_now_add=True)
@@ -55,6 +55,9 @@ class ReviewSession(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     results = models.JSONField(default=dict)
+    recall_request_id = models.UUIDField(null=True)
+    recall_request = models.JSONField(default=dict)
+    selection_skips = models.JSONField(default=list)
     exercises = models.ManyToManyField(Exercise, through='ReviewSessionExercise')
 
     class Meta:
@@ -62,8 +65,10 @@ class ReviewSession(models.Model):
         indexes = [models.Index(fields=['user', 'status', '-created_at'])]
         constraints = [
             models.CheckConstraint(condition=models.Q(status__in=['in_progress', 'completed', 'abandoned']), name='review_valid_status'),
-            models.CheckConstraint(condition=models.Q(scope_type__in=['source','subject','topic','concept']), name='review_valid_scope'),
-            models.CheckConstraint(condition=models.Q(session_type='practice'), name='review_valid_type'),
+            models.CheckConstraint(condition=models.Q(scope_type__in=['source','subject','topic','concept','all']), name='review_valid_scope'),
+            models.CheckConstraint(condition=models.Q(session_type__in=['practice','recall']), name='review_valid_type'),
+            models.CheckConstraint(condition=(models.Q(scope_type='all', scope_id__isnull=True, session_type='recall') | (models.Q(scope_type__in=['source','subject','topic','concept'], scope_id__isnull=False))), name='review_scope_identity'),
+            models.UniqueConstraint(fields=['user', 'recall_request_id'], name='review_unique_recall_request'),
             models.CheckConstraint(condition=(models.Q(status='in_progress', completed_at__isnull=True) | models.Q(status__in=['completed','abandoned'], completed_at__isnull=False)), name='review_terminal_timestamp'),
         ]
 

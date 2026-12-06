@@ -1,0 +1,67 @@
+kind: postman-cli-collection-run-summary
+schemaVersion: 1
+runId: be17f5f2-38ed-4302-bce7-58a73e285493
+state: completed
+generatedAt: '2026-12-06T09:20:47.417Z'
+files:
+  summary: recall-auth-smoke-2026-12-06-13-20-47.collection-run-summary.yaml
+  executions: recall-auth-smoke-2026-12-06-13-20-47.collection-run-executions.yaml
+meta:
+  collection:
+    id: 2f2e10e1e2eacd6cdb1068f2
+    name: Recall Auth Smoke
+    description: null
+  environment:
+    id: 44350894-8690-4f5c-a4de-46aee426de6d
+    name: null
+  started: '2026-12-06T09:20:47.273Z'
+  completed: '2026-12-06T09:20:47.417Z'
+  durationMs: 144
+environment:
+  cli:
+    version: 1.96.0
+    userAgent: Postman CLI/1.96.0
+    agent: codex
+  system:
+    os:
+      type: Darwin
+      platform: darwin
+      arch: arm64
+      release: 25.5.0
+    hardware:
+      cpus: 10
+      totalMemory: 17179869184
+  isCI: false
+  ci: null
+  git:
+    branch: main
+    commit: 6256f01eac25a638b315fe3733688b25b6d9bd01
+    commitShort: 6256f01
+    remoteUrl: https://github.com/giorgiiiigadze/Revio-Backend.git
+    dirty: true
+stats:
+  iterations:
+    executed: 1
+    errors: 0
+  executedRequests:
+    executed: 7
+    errors: 0
+  prerequestScripts:
+    executed: 0
+    errors: 0
+  postresponseScripts:
+    executed: 7
+    errors: 0
+  tests:
+    executed: 7
+    failed: 0
+  timeStats:
+    responseAverage: 1.4788035714285488
+    responseMin: 0.6899579999999332
+    responseMax: 5.042624999999987
+    responseStandardDeviation: 1.4586568058522595
+transfers:
+  responseTotal: 406
+failures: []
+executionsRecorded: 7
+simulation: null

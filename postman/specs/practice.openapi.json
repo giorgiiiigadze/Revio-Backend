@@ -1,9 +1,9 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Revio practice API",
-    "version": "1.0.0",
-    "description": "Answers are confidential until evaluated, or flashcard reveal. See docs/practice.md for grading, retry and metric semantics."
+    "title": "Revio practice and recalls API",
+    "version": "1.1.0",
+    "description": "Practice sessions and concept-level FSRS recalls. See docs/practice.md and docs/recalls.md. Existing results remain compatible; old completed sessions may omit recall arrays."
   },
   "servers": [
     {
@@ -276,6 +276,18 @@
                 "minimum": 0
               }
             }
+          },
+          "recall_updates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecallUpdate"
+            }
+          },
+          "recall_skips": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecallSkip"
+            }
           }
         }
       },
@@ -302,16 +314,25 @@
             ]
           },
           "scope_type": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "source",
+              "subject",
+              "topic",
+              "concept",
+              "all"
+            ]
           },
           "scope_id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "nullable": true
           },
           "session_type": {
             "type": "string",
             "enum": [
-              "practice"
+              "practice",
+              "recall"
             ]
           },
           "started_at": {
@@ -344,8 +365,546 @@
           },
           "results": {
             "$ref": "#/components/schemas/Results"
+          },
+          "selection_skips": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SelectionSkip"
+            }
           }
         }
+      },
+      "RecallSkip": {
+        "type": "object",
+        "properties": {
+          "concept_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "concept_deleted",
+              "no_eligible_evidence",
+              "stale_session"
+            ]
+          }
+        },
+        "required": [
+          "concept_id",
+          "reason"
+        ]
+      },
+      "SelectionSkip": {
+        "type": "object",
+        "properties": {
+          "concept_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "no_usable_exercises"
+            ]
+          }
+        },
+        "required": [
+          "concept_id",
+          "reason"
+        ]
+      },
+      "RecallUpdate": {
+        "type": "object",
+        "properties": {
+          "concept_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "concept_title": {
+            "type": "string"
+          },
+          "rating": {
+            "type": "string",
+            "enum": [
+              "again",
+              "hard",
+              "good",
+              "easy"
+            ]
+          },
+          "next_review_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "concept_id",
+          "concept_title",
+          "rating",
+          "next_review_at"
+        ]
+      },
+      "RecallState": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "concept_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "concept_title": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title"
+            ]
+          },
+          "topic": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "learning",
+              "review",
+              "relearning"
+            ]
+          },
+          "step": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "difficulty": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "stability": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "last_reviewed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "next_review_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_rating": {
+            "type": "string",
+            "enum": [
+              "again",
+              "hard",
+              "good",
+              "easy"
+            ]
+          },
+          "review_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lapse_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "scheduler_version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "concept_id",
+          "concept_title",
+          "subject",
+          "topic",
+          "state",
+          "step",
+          "difficulty",
+          "stability",
+          "last_reviewed_at",
+          "next_review_at",
+          "last_rating",
+          "review_count",
+          "lapse_count",
+          "scheduler_version"
+        ]
+      },
+      "RecallSummary": {
+        "type": "object",
+        "properties": {
+          "overdue_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "due_today_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "available_now_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "upcoming_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completed_today_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next_recall_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "timezone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "overdue_count",
+          "due_today_count",
+          "available_now_count",
+          "upcoming_count",
+          "completed_today_count",
+          "next_recall_at",
+          "timezone"
+        ]
+      },
+      "RecallEvidence": {
+        "type": "object",
+        "properties": {
+          "attempt_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exercise_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exercise_type": {
+            "type": "string",
+            "enum": [
+              "multiple_choice",
+              "flashcard",
+              "fill_in_blank",
+              "active_recall"
+            ]
+          },
+          "rating": {
+            "type": "string",
+            "enum": [
+              "again",
+              "hard",
+              "good",
+              "easy"
+            ]
+          },
+          "evaluation_method": {
+            "type": "string",
+            "enum": [
+              "deterministic",
+              "ai",
+              "self_assessment"
+            ]
+          },
+          "score": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1
+          },
+          "is_correct": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "assessment": {
+            "type": "string",
+            "nullable": true
+          },
+          "self_assessment": {
+            "type": "string",
+            "nullable": true
+          },
+          "misconceptions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "evaluated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "attempt_id",
+          "exercise_id",
+          "exercise_type",
+          "rating",
+          "evaluation_method",
+          "score",
+          "is_correct",
+          "assessment",
+          "self_assessment",
+          "misconceptions",
+          "evaluated_at"
+        ]
+      },
+      "RecallReview": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "session_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "concept_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "concept_title": {
+            "type": "string"
+          },
+          "rating": {
+            "type": "string",
+            "enum": [
+              "again",
+              "hard",
+              "good",
+              "easy"
+            ]
+          },
+          "reviewed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "previous_due_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "next_due_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scheduler_version": {
+            "type": "string"
+          },
+          "rating_policy_version": {
+            "type": "integer"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecallEvidence"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "concept_id",
+          "concept_title",
+          "rating",
+          "reviewed_at",
+          "previous_due_at",
+          "next_due_at",
+          "scheduler_version",
+          "rating_policy_version",
+          "evidence"
+        ]
+      },
+      "ConceptRecall": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "scheduled"
+            ]
+          },
+          "concept_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recall_state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecallState"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "status",
+          "concept_id",
+          "recall_state"
+        ]
+      },
+      "RecallCalendar": {
+        "type": "object",
+        "properties": {
+          "timezone": {
+            "type": "string"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "recall_count": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "date",
+                "recall_count"
+              ]
+            }
+          }
+        },
+        "required": [
+          "timezone",
+          "days"
+        ]
+      },
+      "PaginatedRecallState": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecallState"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "previous",
+          "results"
+        ]
+      },
+      "PaginatedRecallReview": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecallReview"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "previous",
+          "results"
+        ]
+      },
+      "CreateRecall": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scope_type": {
+            "type": "string",
+            "enum": [
+              "all",
+              "subject",
+              "concept"
+            ],
+            "default": "all"
+          },
+          "scope_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 12
+          }
+        },
+        "required": [
+          "request_id"
+        ],
+        "additionalProperties": false,
+        "description": "scope_id required only for subject/concept, forbidden for all. UUID is per-user idempotency key; retries must retain normalized scope and size."
       }
     }
   },
@@ -818,12 +1377,13 @@
             "description": "Invalid AI response; attempt preserved"
           },
           "503": {
-            "description": "AI unavailable; attempt preserved"
+            "description": "Scheduling failed; completion rolled back, answers saved. Retry the same completion."
           },
           "504": {
             "description": "AI timeout; attempt preserved"
           }
-        }
+        },
+        "description": "Finalize practice or recall and schedule each eligible concept in the same transaction. Retrying returns stored results. Stale overlapping sessions preserve metrics but skip scheduling. Pre-Step-6 completed sessions are not backfilled."
       }
     },
     "/api/practice/sessions/{id}/abandon/": {
@@ -887,6 +1447,423 @@
           },
           "504": {
             "description": "AI timeout; attempt preserved"
+          }
+        }
+      }
+    },
+    "/api/recalls/summary/": {
+      "get": {
+        "operationId": "recallSummary",
+        "summary": "Recall Home summary",
+        "description": "Counts are concepts. Overdue before local midnight; due_today throughout today; available_now <= now; upcoming from tomorrow; completed_today distinct reviewed concepts. Completed may overlap due. next_recall_at is earliest future due or null.",
+        "parameters": [
+          {
+            "name": "timezone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "UTC"
+            },
+            "description": "Validated IANA timezone for local calendar dates."
+          },
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Filter by owned subject; unknown or foreign subject returns 404."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecallSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid fields, timezone, date range, or no due concepts with usable exercise candidates"
+          },
+          "401": {
+            "description": "JWT required"
+          },
+          "404": {
+            "description": "Resource not found or not owned"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        }
+      }
+    },
+    "/api/recalls/due/": {
+      "get": {
+        "operationId": "dueRecalls",
+        "summary": "Due concepts",
+        "description": "next_review_at <= now. Oldest first, concept UUID breaks ties.",
+        "parameters": [
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Filter by owned subject; unknown or foreign subject returns 404."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "20 items per page."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedRecallState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid fields, timezone, date range, or no due concepts with usable exercise candidates"
+          },
+          "401": {
+            "description": "JWT required"
+          },
+          "404": {
+            "description": "Resource not found or not owned"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        }
+      }
+    },
+    "/api/recalls/upcoming/": {
+      "get": {
+        "operationId": "upcomingRecalls",
+        "summary": "Future concepts",
+        "description": "next_review_at > now, including later today. Chronological; dates optional but paired.",
+        "parameters": [
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Filter by owned subject; unknown or foreign subject returns 404."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "20 items per page."
+          },
+          {
+            "name": "timezone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "UTC"
+            },
+            "description": "Validated IANA timezone for local calendar dates."
+          },
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive local date; paired range, maximum 93 days, end before year 9999."
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive local date; paired range, maximum 93 days, end before year 9999."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedRecallState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid fields, timezone, date range, or no due concepts with usable exercise candidates"
+          },
+          "401": {
+            "description": "JWT required"
+          },
+          "404": {
+            "description": "Resource not found or not owned"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        }
+      }
+    },
+    "/api/recalls/schedule/": {
+      "get": {
+        "operationId": "recallSchedule",
+        "summary": "Calendar of current next reviews",
+        "description": "Inclusive local date counts with zero days filled. No speculative future repetitions or completion history.",
+        "parameters": [
+          {
+            "name": "timezone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "UTC"
+            },
+            "description": "Validated IANA timezone for local calendar dates."
+          },
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Filter by owned subject; unknown or foreign subject returns 404."
+          },
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive local date; paired range, maximum 93 days, end before year 9999."
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive local date; paired range, maximum 93 days, end before year 9999."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecallCalendar"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid fields, timezone, date range, or no due concepts with usable exercise candidates"
+          },
+          "401": {
+            "description": "JWT required"
+          },
+          "404": {
+            "description": "Resource not found or not owned"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        }
+      }
+    },
+    "/api/concepts/{id}/recall/": {
+      "get": {
+        "operationId": "conceptRecall",
+        "summary": "Concept recall state",
+        "description": "Unpracticed concept returns not_started and null recall_state.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Owned concept UUID."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConceptRecall"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid fields, timezone, date range, or no due concepts with usable exercise candidates"
+          },
+          "401": {
+            "description": "JWT required"
+          },
+          "404": {
+            "description": "Resource not found or not owned"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        }
+      }
+    },
+    "/api/concepts/{id}/recall/history/": {
+      "get": {
+        "operationId": "conceptRecallHistory",
+        "summary": "Concept recall history",
+        "description": "Newest-first immutable events; evidence contains no reference answers.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Owned concept UUID."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "20 items per page."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedRecallReview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid fields, timezone, date range, or no due concepts with usable exercise candidates"
+          },
+          "401": {
+            "description": "JWT required"
+          },
+          "404": {
+            "description": "Resource not found or not owned"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        }
+      }
+    },
+    "/api/recalls/sessions/": {
+      "post": {
+        "operationId": "createRecallSession",
+        "summary": "Start or recover a recall session",
+        "description": "One existing exercise per due concept; sizes bounded by practice limits. No generation. Same request UUID and parameters returns original session. New request UUID creates a deliberate new session.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRecall"
+              },
+              "example": {
+                "request_id": "00000000-0000-4000-8000-000000000005",
+                "scope_type": "all",
+                "size": 12
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Idempotent retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid fields, timezone, date range, or no due concepts with usable exercise candidates"
+          },
+          "401": {
+            "description": "JWT required"
+          },
+          "404": {
+            "description": "Resource not found or not owned"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          },
+          "409": {
+            "description": "Request UUID reused with different scope or size"
           }
         }
       }

@@ -1,0 +1,16 @@
+$kind: collection
+name: Revio Recalls
+description: Concept recalls. OpenAPI is authoritative; see docs/recalls.md. No AI generation; completing eligible sessions updates schedules.
+variables:
+  baseUrl: 'http://127.0.0.1:8000'
+  bearerToken: ''
+  conceptId: '00000000-0000-4000-8000-000000000002'
+  sessionId: '00000000-0000-4000-8000-000000000006'
+  requestId: '00000000-0000-4000-8000-000000000005'
+  timezone: 'Asia/Tbilisi'
+  startDate: '2026-12-07'
+  endDate: '2026-12-09'
+auth:
+  type: bearer
+  credentials:
+    token: '{{bearerToken}}'

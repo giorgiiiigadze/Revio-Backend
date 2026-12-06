@@ -1,0 +1,10 @@
+$kind: http-request
+method: GET
+url: "{{baseUrl}}/api/recalls/due/"
+order: 2000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Authenticated request succeeds', () => pm.expect(pm.response.code).to.be.within(200,299));
+      pm.test('Paginated result',()=>pm.expect(pm.response.json().results).to.be.an('array'));

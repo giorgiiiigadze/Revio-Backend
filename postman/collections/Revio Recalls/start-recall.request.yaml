@@ -1,0 +1,20 @@
+$kind: http-request
+method: POST
+url: "{{baseUrl}}/api/recalls/sessions/"
+order: 7000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "request_id": "{{requestId}}",
+      "scope_type": "all",
+      "size": 12
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Authenticated request succeeds', () => pm.expect(pm.response.code).to.be.within(200,299));
+      const data=pm.response.json(); pm.test('Recall presentation is private',()=>{pm.expect(data.session_type).to.eql('recall'); data.exercises.forEach(e=>{pm.expect(e).not.to.have.property('snapshot'); if(!e.revealed_at){pm.expect(e).not.to.have.property('correct_answer');}});}); pm.collectionVariables.set('sessionId', data.id);

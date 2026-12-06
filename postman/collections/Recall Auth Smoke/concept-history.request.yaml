@@ -1,0 +1,4 @@
+$kind: http-request
+method: GET
+url: "{{baseUrl}}/api/concepts/00000000-0000-4000-8000-000000000002/recall/history/"
+order: 6000

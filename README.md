@@ -1,6 +1,11 @@
 # Revio backend
 
-A Django 5.2 LTS / Django REST Framework API for a native SwiftUI client. PostgreSQL is required. Authentication uses Django password hashing and validation, an email-only custom `AbstractUser`, and Simple JWT. Includes private source materials and a read-only knowledge API. AI processing supports text and learning prompts. Social authentication is outside the current scope.
+A Django 5.2 LTS / Django REST Framework API for a native SwiftUI client. PostgreSQL is required. Authentication uses Django password hashing and validation, an email-only custom `AbstractUser`, and Simple JWT. Includes private source materials, a read-only knowledge API, exercise sessions and concept-level FSRS recall scheduling. AI processing supports text and learning prompts. Social authentication is outside the current scope.
+
+Step 6 automatically schedules recalls when sessions complete without extra AI
+calls. See [the recall API and integration guide](docs/recalls.md) for Home/Schedule
+responses, rating policy, timezone semantics, retries, migrations and testing.
+Historical sessions are not backfilled.
 
 ## Local setup
 

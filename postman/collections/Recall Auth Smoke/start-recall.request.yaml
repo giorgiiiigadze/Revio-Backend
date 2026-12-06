@@ -1,0 +1,9 @@
+$kind: http-request
+method: POST
+url: "{{baseUrl}}/api/recalls/sessions/"
+order: 7000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{}'
