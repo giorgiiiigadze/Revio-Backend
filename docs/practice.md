@@ -139,10 +139,12 @@ tokens/passwords in version control or shared collection exports.
    Response 201 has this shape (actual UUIDs/content depend on existing data):
 
    ```json
-   {"id":"<session UUID>","scope_type":"source","scope_id":"<source UUID>","session_type":"practice","status":"in_progress","started_at":"2026-12-04T12:00:00Z","completed_at":null,"total_exercises":1,"answered_exercises":0,"skipped_exercises":0,"exercises":[{"id":"<exercise UUID>","concept_id":"<concept UUID>","exercise_type":"multiple_choice","question":"Choose the answer","content":{"options":[{"id":"a","text":"One"},{"id":"b","text":"Two"},{"id":"c","text":"Three"},{"id":"d","text":"Four"}]},"difficulty":"easy","position":0,"skipped_at":null,"revealed_at":null}],"results":{}}
+   {"id":"<session UUID>","scope_type":"source","scope_id":"<source UUID>","session_type":"practice","status":"in_progress","started_at":"2026-12-04T12:00:00Z","completed_at":null,"has_started":false,"total_exercises":1,"answered_exercises":0,"skipped_exercises":0,"exercises":[{"id":"<exercise UUID>","concept_id":"<concept UUID>","exercise_type":"multiple_choice","question":"Choose the answer","content":{"options":[{"id":"a","text":"One"},{"id":"b","text":"Two"},{"id":"c","text":"Three"},{"id":"d","text":"Four"}]},"difficulty":"easy","position":0,"skipped_at":null,"revealed_at":null}],"results":{}}
    ```
 
 3. `GET /api/practice/sessions/{session_id}/` recovers the same ordered snapshot.
+   The server sets `has_started` after it saves an answer attempt, skip, or flashcard reveal.
+   An untouched session stays available for reuse and has `has_started: false`.
 4. `POST .../{session_id}/answer/`, using an option ID actually in this assignment:
 
    ```json

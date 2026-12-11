@@ -116,6 +116,7 @@ def session_data(session):
         exercises.append(data)
     return {'id':str(session.pk), 'scope_type':session.scope_type, 'scope_id':str(session.scope_id) if session.scope_id else None,
             'session_type':session.session_type, 'status':session.status, 'started_at':session.started_at,
+            'has_started':any(r.skipped_at is not None or r.revealed_at is not None or hasattr(r, 'attempt') for r in rows),
             'completed_at':session.completed_at, 'total_exercises':len(rows),
             'answered_exercises':sum(hasattr(r,'attempt') and r.attempt.evaluation_status == 'completed' for r in rows),
             'skipped_exercises':sum(r.skipped_at is not None for r in rows), 'exercises':exercises,

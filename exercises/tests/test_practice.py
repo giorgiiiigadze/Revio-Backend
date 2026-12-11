@@ -73,6 +73,7 @@ class PracticeTests(APITestCase):
 
     def test_confidentiality_and_history(self):
         data = self.client.get(self.url).data
+        self.assertIs(data['has_started'], False)
         for row in data['exercises']:
             for key in ['correct_answer','explanation','key_points','concept','snapshot']:
                 self.assertNotIn(key,row)
@@ -97,6 +98,7 @@ class PracticeTests(APITestCase):
         result = self.post('answer',payload)
         self.assertEqual(result.status_code,200,result.data)
         self.assertTrue(result.data['is_correct'])
+        self.assertIs(self.client.get(self.url).data['has_started'], True)
         self.assertEqual(result.data['score'],1)
         self.assertEqual(self.post('answer',payload).data,result.data)
         payload['answer']={'option_id':'2'}
@@ -130,6 +132,7 @@ class PracticeTests(APITestCase):
         data={'exercise_id':str(self.exercises['flashcard'].pk)}
         first=self.post('reveal',data)
         self.assertEqual(first.status_code,200)
+        self.assertIs(self.client.get(self.url).data['has_started'], True)
         self.assertEqual(self.post('reveal',data).data,first.data)
         self.assertIn('correct_answer',next(r for r in self.client.get(self.url).data['exercises'] if r['exercise_type']=='flashcard'))
         self.assertEqual(self.answer('flashcard',{'rating':'perfect'}).status_code,400)
@@ -156,6 +159,7 @@ class PracticeTests(APITestCase):
             data={'exercise_id':str(exercise.pk)}
             self.assertEqual(self.post('skip',data).status_code,200)
             self.assertEqual(self.post('skip',data).status_code,200)
+        self.assertIs(self.client.get(self.url).data['has_started'], True)
         result=self.post('complete')
         self.assertEqual(result.status_code,200)
         self.assertEqual(result.data['skipped_exercises'],4)

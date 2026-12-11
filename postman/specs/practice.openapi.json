@@ -298,7 +298,8 @@
           "status",
           "exercises",
           "total_exercises",
-          "answered_exercises"
+          "answered_exercises",
+          "has_started"
         ],
         "properties": {
           "id": {
@@ -339,6 +340,10 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "has_started": {
+            "type": "boolean",
+            "description": "Whether an answer attempt, skip or flashcard reveal has been persisted. Creating or retrieving the session alone leaves this false."
           },
           "completed_at": {
             "type": "string",
