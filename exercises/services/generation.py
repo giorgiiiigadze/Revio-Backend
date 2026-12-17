@@ -107,6 +107,12 @@ def generate_for_source(source_id, user):
                 current = get_object_or_404(SourceMaterial.objects.select_for_update(), pk=source_id, user=user)
                 if current.exercise_token != token:
                     raise ProcessingError('Exercise attempt was superseded.', 409)
+                # A concept may have been deleted while the provider was running.
+                concept_ids = {exercise.concept_id for exercise in records}
+                linked_ids = {
+                    str(pk) for pk in current.concepts.filter(pk__in=concept_ids).values_list('pk', flat=True)
+                }
+                records = [exercise for exercise in records if exercise.concept_id in linked_ids]
                 Exercise.objects.bulk_create(records)
                 created += len(records)
         updated = SourceMaterial.objects.filter(pk=source_id, exercise_token=token).update(

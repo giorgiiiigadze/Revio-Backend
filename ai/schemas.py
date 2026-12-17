@@ -3,6 +3,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from knowledge.models import SubjectCategory
+
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
 Description = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 Explanation = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
@@ -29,6 +31,7 @@ class GeneratedTopic(StrictModel):
 
 class GeneratedSubject(StrictModel):
     title: Title
+    category: SubjectCategory = Field(description="The broad discipline for this subject.")
     description: Description
     existing_id: UUID | None
     topics: list[GeneratedTopic] = Field(min_length=1, max_length=8)

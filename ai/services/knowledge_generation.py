@@ -43,7 +43,7 @@ def candidates_for(user, text):
     topics = sorted([t for t in topics if t['id'] in topic_ids or terms(t['title']) and terms(t['title']) <= words], key=rank)[:40]
     concepts = [c for c in concepts if c['topic_id'] in {t['id'] for t in topics}]
     subject_ids = {t['subject_id'] for t in topics}
-    subjects = list(Subject.objects.filter(user=user).values('id', 'title', 'description')[:200])
+    subjects = list(Subject.objects.filter(user=user).values('id', 'title', 'description', 'category')[:200])
     subjects = sorted([s for s in subjects if s['id'] in subject_ids or terms(s['title']) and terms(s['title']) <= words], key=rank)[:20]
     topics = [t for t in topics if t['subject_id'] in {s['id'] for s in subjects}]
     concepts = [c for c in concepts if c['topic_id'] in {t['id'] for t in topics}]
@@ -100,6 +100,8 @@ def persist(user, source, generated, candidates):
                 fields = {"title": " ".join(data.title.split()), **parent}
                 fields["explanation" if model is Concept else "description"] = (
                     data.explanation if model is Concept else data.description)
+                if model is Subject:
+                    fields["category"] = data.category
                 obj = model.objects.create(**fields)
         key = f"{kind}_{'created' if created else 'reused'}"
         if obj.pk not in counts[f"{kind}_created"]:

@@ -5,10 +5,29 @@ from django.db import models
 from django.db.models.functions import Lower
 
 
+class SubjectCategory(models.TextChoices):
+    BIOLOGY = "biology", "Biology"
+    CHEMISTRY = "chemistry", "Chemistry"
+    PHYSICS = "physics", "Physics"
+    EARTH_SCIENCE = "earth_science", "Earth Science"
+    MATHEMATICS = "mathematics", "Mathematics"
+    COMPUTER_SCIENCE = "computer_science", "Computer Science"
+    HEALTH = "health", "Health"
+    HISTORY = "history", "History"
+    GEOGRAPHY = "geography", "Geography"
+    SOCIAL_SCIENCE = "social_science", "Social Science"
+    BUSINESS = "business", "Business"
+    LANGUAGES = "languages", "Languages"
+    LITERATURE = "literature", "Literature"
+    ARTS = "arts", "Arts"
+    OTHER = "other", "Other"
+
+
 class Subject(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="subjects")
     title = models.CharField(max_length=255)
+    category = models.CharField(max_length=32, choices=SubjectCategory.choices, default=SubjectCategory.OTHER)
     description = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

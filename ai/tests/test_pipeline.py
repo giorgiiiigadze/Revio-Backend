@@ -19,7 +19,8 @@ from users.models import User
 
 def output():
     return {'title': 'Optimization notes', 'subjects': [{
-        'title': 'Machine Learning', 'description': 'Learning from data', 'existing_id': None,
+        'title': 'Machine Learning', 'category': 'computer_science',
+        'description': 'Learning from data', 'existing_id': None,
         'topics': [{'title': 'Optimization', 'description': 'Minimizing loss', 'existing_id': None,
                     'concepts': [{'title': 'Gradient Descent', 'explanation': 'Updates parameters to reduce loss.',
                                   'existing_id': None, 'source_evidence': 'Gradient descent minimizes loss.'}]}]}]}
@@ -48,7 +49,7 @@ class PipelineTests(APITestCase):
     def test_text_prompt_multiple_subjects_and_associations(self):
         data = output()
         second = deepcopy(data['subjects'][0])
-        second['title'] = 'Mathematics'
+        second.update(title='Mathematics', category='mathematics')
         second['topics'].append(deepcopy(second['topics'][0]))
         second['topics'][1]['title'] = 'Calculus'
         data['subjects'].append(second)
@@ -76,12 +77,14 @@ class PipelineTests(APITestCase):
         concept = Concept.objects.get()
         data = output()
         data['subjects'][0]['title'] = '  MACHINE   LEARNING '
+        data['subjects'][0]['category'] = 'mathematics'
         data['subjects'][0]['topics'][0]['title'] = 'OPTIMIZATION'
         data['subjects'][0]['topics'][0]['concepts'][0].update(
             existing_id=str(concept.pk), explanation='A different explanation')
         self.mock.return_value = data
         result = self.run_source(self.new_source(title='Keep title'))
         self.assertEqual(result['result']['concepts_reused'], 1)
+        self.assertEqual(Subject.objects.get().category, 'computer_science')
         concept.refresh_from_db()
         self.assertEqual(concept.explanation, 'Updates parameters to reduce loss.')
         self.assertEqual(concept.source_materials.count(), 2)
@@ -103,6 +106,12 @@ class PipelineTests(APITestCase):
             self.source.refresh_from_db()
             self.assertEqual(self.source.status, 'failed')
             self.assertEqual(Subject.objects.count(), 0)
+        data = output()
+        data['subjects'][0]['category'] = 'custom_category'
+        self.mock.return_value = data
+        with self.assertRaises(ProcessingError):
+            self.run_source()
+        self.assertFalse(Subject.objects.exists())
         data = output()
         data['subjects'][0]['topics'][0]['concepts'][0]['explanation'] = '   '
         self.mock.return_value = data
@@ -197,8 +206,15 @@ class PipelineTests(APITestCase):
         self.assertEqual(response.status_code, 200, response.data)
         knowledge = self.client.get(self.url + 'knowledge/')
         self.assertEqual(knowledge.status_code, 200)
-        self.assertEqual(len(knowledge.data['results']['subjects']), 1)
-        self.assertEqual(len(knowledge.data['results']['concepts']), 1)
+        results = knowledge.json()['results']
+        self.assertEqual(len(results['subjects']), 1)
+        self.assertEqual(len(results['concepts']), 1)
+        subject = results['subjects'][0]
+        self.assertEqual(subject['illustration_key'], 'computer_science')
+        self.assertNotIn('category', subject)
+        self.assertEqual(results['concepts'][0]['subject'], {
+            'id': subject['id'], 'title': 'Machine Learning', 'illustration_key': 'computer_science',
+        })
         foreign = self.new_source(user=self.other)
         for action, method in (('process/', 'post'), ('knowledge/', 'get')):
             self.assertEqual(getattr(self.client, method)(f'/api/sources/{foreign.pk}/' + action).status_code, 404)

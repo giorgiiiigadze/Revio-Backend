@@ -83,7 +83,10 @@ class SourceMaterialViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
         from knowledge.models import Subject, Topic
         from knowledge.serializers import ConceptSerializer, SubjectSerializer, TopicSerializer
         source = self.get_object()
-        concepts = source.concepts.filter(topic__subject__user=request.user).prefetch_related("source_materials")
+        concepts = (
+            source.concepts.filter(topic__subject__user=request.user)
+            .select_related("topic__subject").prefetch_related("source_materials")
+        )
         page = self.paginate_queryset(concepts)
         topic_ids = {c.topic_id for c in page}
         topics = Topic.objects.filter(pk__in=topic_ids, subject__user=request.user)

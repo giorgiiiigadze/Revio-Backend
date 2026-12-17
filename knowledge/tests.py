@@ -41,6 +41,9 @@ class KnowledgeTests(APITestCase):
         self.assertEqual(concepts['count'], 1)
         detail = self.client.get(f'/api/concepts/{self.concept.pk}/').data
         self.assertEqual(detail['topic'], self.topic.pk)
+        subject = {'id': str(self.subject.pk), 'title': 'Mathematics', 'illustration_key': 'other'}
+        self.assertEqual(concepts['results'][0]['subject'], subject)
+        self.assertEqual(detail['subject'], subject)
         self.assertEqual(list(detail['source_materials']), [self.source.pk])
         self.assertEqual(self.subject.topics.get(), self.topic)
         self.assertEqual(self.topic.concepts.get(), self.concept)
@@ -54,13 +57,32 @@ class KnowledgeTests(APITestCase):
         for path in self.paths(self.subject, self.topic, self.concept):
             self.assertEqual(self.client.get(path).status_code, 401)
 
-    def test_knowledge_endpoints_are_read_only(self):
+    def test_unsupported_knowledge_methods(self):
         for path in self.paths(self.subject, self.topic, self.concept):
-            for method in ('post', 'put', 'patch', 'delete'):
+            for method in ('post', 'put', 'patch'):
                 with self.subTest(path=path, method=method):
                     self.assertEqual(getattr(self.client, method)(path, {}, format='json').status_code, 405)
+        for path in self.paths(self.subject, self.topic, self.concept)[:-1]:
+            self.assertEqual(self.client.delete(path).status_code, 405)
         self.assertEqual(self.client.post('/api/topics/', {}).status_code, 404)
         self.assertEqual(self.client.post('/api/concepts/', {}).status_code, 404)
+
+    def test_delete_owned_concept_preserves_source_topic_and_siblings(self):
+        sibling = Concept.objects.create(topic=self.topic, title='Eigenvectors', explanation='A related concept.')
+        sibling.source_materials.add(self.source)
+        path = f'/api/concepts/{self.concept.pk}/'
+        self.assertEqual(self.client.delete(path).status_code, 204)
+        self.assertEqual(self.client.get(path).status_code, 404)
+        self.assertEqual(self.client.delete(path).status_code, 404)
+        self.assertEqual(list(self.source.concepts.all()), [sibling])
+        self.assertTrue(Topic.objects.filter(pk=self.topic.pk, subject=self.subject).exists())
+
+    def test_concept_delete_requires_ownership(self):
+        path = f'/api/concepts/{self.other_concept.pk}/'
+        self.assertEqual(self.client.delete(path).status_code, 404)
+        self.client.credentials()
+        self.assertEqual(self.client.delete(f'/api/concepts/{self.concept.pk}/').status_code, 401)
+        self.assertTrue(Concept.objects.filter(pk=self.other_concept.pk).exists())
 
     def test_subject_and_topic_database_case_insensitive_uniqueness(self):
         for create in (

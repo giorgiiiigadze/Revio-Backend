@@ -5,6 +5,7 @@ from uuid import uuid4
 from django.db import IntegrityError, close_old_connections, transaction
 from django.test import TestCase, TransactionTestCase
 from django.utils import timezone
+from rest_framework.test import APIClient
 from exercises.models import ReviewSession, ExerciseAttempt
 from exercises.services import practice
 from exercises.tests.test_practice import fixtures
@@ -107,7 +108,12 @@ class IntegrationTests(TestCase):
         first = self.session()
         practice.finalize(self.user, first.pk)
         second = self.session()
-        self.concept.delete()
+        client = APIClient()
+        client.force_authenticate(self.user)
+        self.assertEqual(client.delete(f'/api/concepts/{self.concept.pk}/').status_code, 204)
+        self.assertFalse(RecallState.objects.exists())
+        self.assertFalse(self.concept.exercises.exists())
+        self.assertFalse(first.assignments.filter(exercise__isnull=False).exists())
         result = practice.finalize(self.user, second.pk)
         self.assertEqual(result['recall_skips'][0]['reason'], 'concept_deleted')
         self.assertIsNone(RecallReview.objects.get().recall_state_id)

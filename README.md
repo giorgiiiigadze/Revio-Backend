@@ -1,6 +1,6 @@
 # Revio backend
 
-A Django 5.2 LTS / Django REST Framework API for a native SwiftUI client. PostgreSQL is required. Authentication uses Django password hashing and validation, an email-only custom `AbstractUser`, and Simple JWT. Includes private source materials, a read-only knowledge API, exercise sessions and concept-level FSRS recall scheduling. AI processing supports text and learning prompts. Social authentication is outside the current scope.
+A Django 5.2 LTS / Django REST Framework API for a native SwiftUI client. PostgreSQL is required. Authentication uses Django password hashing and validation, an email-only custom `AbstractUser`, and Simple JWT. Includes private source materials, a knowledge API, exercise sessions and concept-level FSRS recall scheduling. AI processing supports text and learning prompts. Social authentication is outside the current scope.
 
 Step 6 automatically schedules recalls when sessions complete without extra AI
 calls. See [the recall API and integration guide](docs/recalls.md) for Home/Schedule
@@ -97,8 +97,11 @@ Run `python manage.py migrate` after updating. The root-level `sources` and `kno
 | GET | `/api/topics/{id}/` | Retrieve own topic |
 | GET | `/api/topics/{id}/concepts/` | List concepts in own topic |
 | GET | `/api/concepts/{id}/` | Retrieve own concept with source IDs |
+| DELETE | `/api/concepts/{id}/` | Delete one owned concept from the library, returns 204 |
 
 Lists use pages of 20, with `count`, `next`, `previous`, and `results`; pass `?page=2` for subsequent pages. Foreign or missing resources, including nested list parents, return 404. Missing/invalid JWTs return 401; invalid source inputs return 400. Unsupported methods on registered routes return 405. Topic and concept collection routes are not exposed.
+
+Deleting a concept removes it from every linked source, deletes its exercises, and clears its current recall schedule. Its topic, subject, sibling concepts, and source materials stay in the library. Existing sessions keep their exercise snapshots and results. The deleted concept's detail and recall history endpoints return 404.
 
 ### Submitting sources
 
@@ -127,11 +130,21 @@ Uploads default to `private_uploads/` (gitignored). Set `PRIVATE_SOURCE_ROOT` to
 
 ### Knowledge ownership and relationships
 
+Subject responses include a stable `illustration_key`. Concept
+responses include their parent subject as `subject` with `id`, `title`, and
+`illustration_key`, so a concept about photosynthesis under “Botany” can use
+`subject.illustration_key == "biology"`. This also applies to concepts in a source's
+knowledge response. Supported keys are `biology`, `chemistry`, `physics`,
+`earth_science`, `mathematics`, `computer_science`, `health`, `history`,
+`geography`, `social_science`, `business`, `languages`, `literature`, `arts`,
+and `other`. Use a default illustration for `other` and unknown keys. The migration
+categorizes existing subjects with recognized titles and gives the rest `other`.
+
 `User → Subject → Topic → Concept`; `User → SourceMaterial`; concepts and source materials have a many-to-many relationship. Deleting a source removes its links without deleting concepts. Deleting a subject or topic cascades to descendants; deleting a user removes their content. Foreign keys are indexed, sources also have a user/creation-time index, and database constraints enforce case-insensitive subject titles per user and topic titles per subject. Concept titles may repeat.
 
-PostgreSQL triggers reject cross-user concept/source links, including reverse additions and direct/bulk through-table writes. Content owners and hierarchy parent IDs are immutable at the database level, preventing later reassignment from invalidating isolation. Titles, descriptions, explanations, and processing fields remain internally editable. A future workflow for moving knowledge would need an explicit migration/service design. Knowledge creation currently happens internally (tests create model records); clients cannot create or modify subjects, topics, or concepts. Extraction, scraping, exercises, and scheduling are outside this step.
+PostgreSQL triggers reject cross-user concept/source links, including reverse additions and direct/bulk through-table writes. Content owners and hierarchy parent IDs are immutable at the database level, preventing later reassignment from invalidating isolation. The backend creates subjects, topics, and concepts internally. Clients can read all three and delete individual concepts.
 
-The full Django test suite includes source validation/uploads, private storage and deletion, processing-field protection, pagination, relationships and cascades, case-insensitive database uniqueness, cross-user link and reassignment guards, JWT access/isolation, read-only knowledge routes, and the existing authentication regression tests.
+The full Django test suite includes source validation/uploads, private storage and deletion, processing-field protection, pagination, relationships and cascades, case-insensitive database uniqueness, cross-user link and reassignment guards, JWT access/isolation, concept deletion, and authentication regression tests.
 
 
 ## AI knowledge generation (Step 3)
@@ -221,7 +234,7 @@ curl http://127.0.0.1:8000/api/sources/<source-id>/knowledge/ \
 Repeat with `source_type` set to `prompt` and `raw_text` set to
 `What is a convolutional neural network?`. Submit related notes as another source
 to inspect reuse. Repeating a completed process request should return the same
-summary. Knowledge endpoints remain read-only. Automated AI tests mock the provider
+summary. Automated AI tests mock the provider
 and do not require an API key, internet access, or paid requests; they do not prove
 real provider connectivity. No real AI request was executed during implementation.
 

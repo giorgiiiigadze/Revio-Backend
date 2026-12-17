@@ -112,6 +112,26 @@ class ExerciseBatchPersistenceTests(APITestCase):
             explanation='Sound travels through materials.') for i in range(3)]
         self.source.concepts.add(*self.concepts)
 
+    @override_settings(EXERCISE_BATCH_SIZE=3)
+    @patch('ai.services.llm.generate_exercises')
+    def test_concept_deleted_during_generation_is_omitted(self, provider):
+        deleted_id = self.concepts[0].pk
+        self.client.force_authenticate(self.user)
+
+        def generate(batch):
+            self.assertIn(str(deleted_id), {concept['concept_id'] for concept in batch})
+            self.assertEqual(self.client.delete(f'/api/concepts/{deleted_id}/').status_code, 204)
+            return generated(batch)
+
+        provider.side_effect = generate
+        result = generate_for_source(self.source.pk, self.user)
+        self.source.refresh_from_db()
+        self.assertEqual(self.source.exercise_status, 'completed')
+        self.assertEqual(set(Exercise.objects.values_list('concept_id', flat=True)), {
+            concept.pk for concept in self.concepts[1:]
+        })
+        self.assertEqual(result['exercises_created'], Exercise.objects.count())
+
     @patch('ai.services.llm.OpenAI')
     def test_sdk_slots_are_mapped_to_owned_concepts_and_reused_on_retry(self, sdk):
         existing = Exercise.objects.create(concept=self.concepts[0], **generated([

@@ -82,6 +82,27 @@ class PracticeTests(APITestCase):
         self.assertEqual(response.data['count'],1)
         self.assertEqual(self.client.get(BASE+'?status=bogus').status_code,400)
 
+    def test_last_activity_tracks_saved_progress(self):
+        initial = self.session.last_activity_at
+        skip = {'exercise_id': str(self.exercises['flashcard'].pk)}
+        with patch('django.utils.timezone.now', return_value=initial + timedelta(minutes=1)):
+            self.assertEqual(self.post('skip', skip).status_code, 200)
+        self.session.refresh_from_db()
+        skipped_at = self.session.last_activity_at
+        self.assertEqual(skipped_at, initial + timedelta(minutes=1))
+
+        with patch('django.utils.timezone.now', return_value=initial + timedelta(minutes=2)):
+            self.assertEqual(self.post('skip', skip).status_code, 200)
+            self.assertEqual(self.client.get(self.url).data['last_activity_at'], skipped_at)
+            self.assertEqual(self.client.get(BASE).data['results'][0]['last_activity_at'], skipped_at)
+        self.session.refresh_from_db()
+        self.assertEqual(self.session.last_activity_at, skipped_at)
+
+        with patch('django.utils.timezone.now', return_value=initial + timedelta(minutes=3)):
+            self.assertEqual(self.answer('multiple_choice', {'option_id': '1'}).status_code, 200)
+        self.session.refresh_from_db()
+        self.assertEqual(self.session.last_activity_at, initial + timedelta(minutes=3))
+
     def test_authentication_and_isolation(self):
         for method,path,data in [('get',self.url,{}),('post',self.url+'complete/',{}),('post',self.url+'answer/',{'exercise_id':str(self.exercises['multiple_choice'].pk),'submission_id':str(uuid4()),'answer':{'option_id':'1'}})]:
             self.client.force_authenticate(None)

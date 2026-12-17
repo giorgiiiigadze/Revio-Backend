@@ -42,6 +42,7 @@ def assignment(session, exercise_id):
 
 @transaction.atomic
 def create_session(user, scope_type, scope_id, size):
+    User.objects.select_for_update().get(pk=user.pk)
     scopes = {
         'source': (SourceMaterial, {'user': user}, 'concept__source_materials'),
         'subject': (Subject, {'user': user}, 'concept__topic__subject'),
@@ -116,6 +117,7 @@ def session_data(session):
         exercises.append(data)
     return {'id':str(session.pk), 'scope_type':session.scope_type, 'scope_id':str(session.scope_id) if session.scope_id else None,
             'session_type':session.session_type, 'status':session.status, 'started_at':session.started_at,
+            'last_activity_at':session.last_activity_at,
             'has_started':any(r.skipped_at is not None or r.revealed_at is not None or hasattr(r, 'attempt') for r in rows),
             'completed_at':session.completed_at, 'total_exercises':len(rows),
             'answered_exercises':sum(hasattr(r,'attempt') and r.attempt.evaluation_status == 'completed' for r in rows),
@@ -139,11 +141,18 @@ def reveal_or_skip(user, pk, exercise_id, reveal=False):
         if not row.revealed_at:
             row.revealed_at = timezone.now()
             row.save(update_fields=['revealed_at'])
+            record_activity(session, row.revealed_at)
         return {'exercise_id':str(exercise_id), 'correct_answer':row.snapshot['correct_answer'],
                 'explanation':row.snapshot['explanation'], 'revealed_at':row.revealed_at}
     row.skipped_at = timezone.now()
     row.save(update_fields=['skipped_at'])
+    record_activity(session, row.skipped_at)
     return {'exercise_id':str(exercise_id), 'skipped':True}
+
+
+def record_activity(session, timestamp):
+    session.last_activity_at = timestamp
+    session.save(update_fields=['last_activity_at'])
 
 
 def submit(user, pk, exercise_id, submission_id, answer, response_time_ms=None, retry_failed=False):
@@ -182,7 +191,8 @@ def submit(user, pk, exercise_id, submission_id, answer, response_time_ms=None, 
             from django.db.models import Sum
             if (recent.aggregate(n=Sum('evaluation_count'))['n'] or 0) >= settings.PRACTICE_AI_HOURLY_LIMIT:
                 raise CostLimit()
-        if not existing:
+        new_submission = existing is None
+        if new_submission:
             try:
                 with transaction.atomic():
                     existing = ExerciseAttempt.objects.create(session_exercise=row, submission_id=submission_id,
@@ -192,7 +202,7 @@ def submit(user, pk, exercise_id, submission_id, answer, response_time_ms=None, 
                 raise Conflict('Submission identifier is already in use.') from None
         if kind != 'active_recall' or not answer['text'].strip():
             result = evaluate(row.snapshot, answer)
-            finish_attempt(existing, result)
+            finish_attempt(session, existing, result)
             return attempt_data(existing)
         token = uuid.uuid4()
         existing.processing_token = token
@@ -200,6 +210,8 @@ def submit(user, pk, exercise_id, submission_id, answer, response_time_ms=None, 
         existing.evaluation_status = 'processing'
         existing.evaluation_count += 1
         existing.save()
+        if new_submission:
+            record_activity(session, existing.created_at)
         attempt_id = existing.pk
         snapshot = row.snapshot
     # No database transaction is open during a provider request.
@@ -214,14 +226,14 @@ def submit(user, pk, exercise_id, submission_id, answer, response_time_ms=None, 
             raise
         raise ProcessingError('Evaluation could not be completed. The answer was preserved.', 503) from None
     with transaction.atomic():
-        owned_session(user, pk, lock=True)
+        session = owned_session(user, pk, lock=True)
         attempt = ExerciseAttempt.objects.select_related('session_exercise').get(pk=attempt_id)
         if attempt.processing_token == token:
-            finish_attempt(attempt, result)
+            finish_attempt(session, attempt, result)
         return attempt_data(attempt)
 
 
-def finish_attempt(attempt, result):
+def finish_attempt(session, attempt, result):
     attempt.evaluation = result
     attempt.score = result['score']
     attempt.is_correct = result['is_correct']
@@ -230,6 +242,7 @@ def finish_attempt(attempt, result):
     attempt.evaluated_at = timezone.now()
     attempt.processing_token = None
     attempt.save()
+    record_activity(session, attempt.evaluated_at)
 
 
 def calculate_results(session):
@@ -269,6 +282,7 @@ def finalize(user, pk, abandon=False):
         ExerciseAttempt.objects.filter(session_exercise__session=session, evaluation_status__in=['pending','processing']).update(evaluation_status='failed',processing_token=None)
     session.status = target
     session.completed_at = timezone.now()
+    session.last_activity_at = session.completed_at
     session.results = calculate_results(session)
     if not abandon:
         from recalls.services.scheduling import schedule_session, SchedulingUnavailable

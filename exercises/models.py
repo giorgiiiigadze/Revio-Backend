@@ -51,6 +51,7 @@ class ReviewSession(models.Model):
     session_type = models.CharField(max_length=20, default='practice')
     status = models.CharField(max_length=12, default='in_progress')
     started_at = models.DateTimeField(auto_now_add=True)
+    last_activity_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
