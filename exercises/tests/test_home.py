@@ -31,6 +31,19 @@ class HomeTests(APITestCase):
         self.client.force_authenticate(self.other)
         self.assertEqual(self.client.get('/api/home/catalog/').data['count'], 4)
 
+    def test_catalog_includes_exercises_after_source_deletion(self):
+        self.source.delete()
+        response = self.client.get('/api/home/catalog/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['count'], 4)
+        for row in response.data['results']:
+            self.assertEqual(row['source_title'], 'Practice')
+            self.assertEqual(str(row['subject_id']), str(self.subject.pk))
+        self.assertEqual(
+            {row['exercise']['id'] for row in response.data['results']},
+            {str(exercise.pk) for exercise in self.exercises.values()},
+        )
+
     def test_progress_completed_and_latest_resume(self):
         active = practice.create_session(self.user, 'source', self.source.pk, 4)
         flash = self.exercises['flashcard']

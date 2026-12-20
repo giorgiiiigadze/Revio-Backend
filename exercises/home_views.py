@@ -1,6 +1,7 @@
 from itertools import groupby
 
-from django.db.models import OuterRef, Subquery
+from django.db.models import F, OuterRef, Subquery, Value
+from django.db.models.functions import Coalesce
 from rest_framework import generics, serializers
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
@@ -44,11 +45,14 @@ class HomeCatalog(generics.ListAPIView):
             .select_related('concept__topic__subject')
             .annotate(
                 home_source_id=Subquery(sources.values('id')[:1]),
-                home_source_title=Subquery(sources.values('title')[:1]),
+                home_source_title=Coalesce(Subquery(sources.values('title')[:1]), Value('Practice')),
                 home_source_created_at=Subquery(sources.values('created_at')[:1]),
             )
-            .filter(home_source_id__isnull=False)
-            .order_by('-home_source_created_at', '-home_source_id', 'created_at', 'id')
+            .order_by(
+                F('home_source_created_at').desc(nulls_last=True),
+                F('home_source_id').desc(nulls_last=True),
+                'created_at', 'id',
+            )
         )
 
 
