@@ -4,7 +4,8 @@ import logging
 from datetime import timedelta
 from django.conf import settings
 from django.db import transaction, IntegrityError
-from django.db.models import Exists, OuterRef, Q
+from django.core.exceptions import ValidationError as ModelValidationError
+from django.db.models import Exists, F, Max, OuterRef, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.exceptions import APIException, ValidationError
@@ -16,6 +17,9 @@ from exercises.types import ALL_TYPES, LEGACY_TYPES
 from knowledge.models import Subject, Topic, Concept
 from sources.models import SourceMaterial
 from users.models import User
+
+logger = logging.getLogger(__name__)
+
 
 class Conflict(APIException):
     status_code = 409
@@ -58,6 +62,16 @@ def assignment(session, exercise_id):
     return get_object_or_404(session.assignments, original_exercise_id=exercise_id)
 
 
+def is_usable(exercise):
+    """Stored rows can predate the current schema, so check before assigning one."""
+    try:
+        exercise.clean()
+    except (ModelValidationError, ValueError, TypeError, KeyError):
+        logger.warning('Skipped invalid stored exercise %s', exercise.pk)
+        return False
+    return True
+
+
 @transaction.atomic
 def create_session(user, scope_type, scope_id, size, allowed_types=LEGACY_TYPES):
     User.objects.select_for_update().get(pk=user.pk)
@@ -72,20 +86,22 @@ def create_session(user, scope_type, scope_id, size, allowed_types=LEGACY_TYPES)
     # Bound selection work independently of a user's entire exercise inventory.
     candidates = (Exercise.objects.filter(**{lookup: resource}, concept__topic__subject__user=user,
                                          exercise_type__in=allowed_types)
-                  .select_related('concept').order_by('created_at', 'id').distinct()[:settings.PRACTICE_CANDIDATE_LIMIT])
+                  .select_related('concept').annotate(last_assigned=Max('session_assignments__session__started_at'))
+                  .order_by(F('last_assigned').asc(nulls_first=True), 'created_at', 'id')[:settings.PRACTICE_CANDIDATE_LIMIT])
     groups = defaultdict(deque)
     for exercise in candidates:
         groups[exercise.concept_id].append(exercise)
     selected = []
-    # Rotate concept and type preference, maintaining stable deterministic order.
+    # Rotate concepts, preferring the least recently assigned exercise and then variety of type.
     used_types = defaultdict(int)
     while groups and len(selected) < size:
         for concept_id in list(groups):
             pool = groups[concept_id]
-            item = min(pool, key=lambda e: used_types[e.exercise_type])
+            item = min(pool, key=lambda e: (e.last_assigned is not None, e.last_assigned, used_types[e.exercise_type]))
             pool.remove(item)
-            used_types[item.exercise_type] += 1
-            selected.append(item)
+            if is_usable(item):
+                used_types[item.exercise_type] += 1
+                selected.append(item)
             if not pool:
                 del groups[concept_id]
             if len(selected) == size:
@@ -152,7 +168,9 @@ def reveal_or_skip(user, pk, exercise_id, reveal=False):
     session = owned_session(user, pk, lock=True)
     active(session)
     row = assignment(session, exercise_id)
-    if row.skipped_at or hasattr(row, 'attempt'):
+    # A failed evaluation may never succeed, so it must not block the rest of the session.
+    failed = hasattr(row, 'attempt') and row.attempt.evaluation_status == 'failed'
+    if row.skipped_at or (hasattr(row, 'attempt') and (reveal or not failed)):
         if not reveal and row.skipped_at:
             return {'exercise_id':str(exercise_id), 'skipped':True}
         if not (reveal and row.revealed_at):
@@ -239,20 +257,25 @@ def submit(user, pk, exercise_id, submission_id, answer, response_time_ms=None, 
     # No database transaction is open during a provider request.
     try:
         result = evaluate(snapshot, answer)
-    except Exception as exc:
         with transaction.atomic():
-            owned_session(user, pk, lock=True)
-            ExerciseAttempt.objects.filter(pk=attempt_id, processing_token=token).update(
-                evaluation_status='failed', processing_token=None)
+            session = owned_session(user, pk, lock=True)
+            attempt = ExerciseAttempt.objects.select_related('session_exercise').get(pk=attempt_id)
+            if attempt.processing_token == token:
+                finish_attempt(session, attempt, result)
+            return attempt_data(attempt)
+    except Exception as exc:
+        try:
+            with transaction.atomic():
+                owned_session(user, pk, lock=True)
+                ExerciseAttempt.objects.filter(pk=attempt_id, processing_token=token).update(
+                    evaluation_status='failed', processing_token=None)
+        except Exception as release_error:
+            # The lease still releases the attempt if the database is unavailable.
+            logger.error('Could not release attempt %s: %s', attempt_id, type(release_error).__name__)
         if isinstance(exc, ProcessingError):
             raise
+        logger.error('Evaluation failed for attempt %s: %s', attempt_id, type(exc).__name__)
         raise ProcessingError('Evaluation could not be completed. The answer was preserved.', 503) from None
-    with transaction.atomic():
-        session = owned_session(user, pk, lock=True)
-        attempt = ExerciseAttempt.objects.select_related('session_exercise').get(pk=attempt_id)
-        if attempt.processing_token == token:
-            finish_attempt(session, attempt, result)
-        return attempt_data(attempt)
 
 
 def finish_attempt(session, attempt, result):
@@ -313,7 +336,7 @@ def finalize(user, pk, abandon=False):
         except SchedulingUnavailable:
             raise
         except Exception:
-            logging.getLogger(__name__).exception('Recall persistence failed for session %s', session.pk)
+            logger.exception('Recall persistence failed for session %s', session.pk)
             raise SchedulingUnavailable() from None
     session.save()
     return session.results

@@ -1,7 +1,7 @@
+from collections import Counter
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 from django.db.models import Count, Min, Q
-from django.db.models.functions import TruncDate
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
@@ -89,7 +89,8 @@ class Schedule(RecallView):
         start, end, zone = data['start_date'], data['end_date'], ZoneInfo(data['timezone'])
         qs = self.states(request.user, data).filter(next_review_at__gte=midnight(start, zone),
             next_review_at__lt=midnight(end + timedelta(days=1), zone))
-        counts = {r['date']: r['count'] for r in qs.annotate(date=TruncDate('next_review_at', tzinfo=zone)).values('date').annotate(count=Count('id'))}
+        # Group here: PostgreSQL can lack timezone aliases that Python accepts.
+        counts = Counter(due.astimezone(zone).date() for due in qs.values_list('next_review_at', flat=True))
         return Response({'timezone': data['timezone'], 'days': [
             {'date': (day := start + timedelta(days=i)).isoformat(), 'recall_count': counts.get(day, 0)}
             for i in range((end - start).days + 1)]})

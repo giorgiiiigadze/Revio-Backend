@@ -1,7 +1,9 @@
 import uuid
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 from .storage import private_source_storage, source_upload_path
 from .validators import validate_source
@@ -40,6 +42,7 @@ class SourceMaterial(models.Model):
     exercise_token = models.UUIDField(null=True, editable=False)
     exercise_started_at = models.DateTimeField(null=True, editable=False)
     structured_exercises_checked = models.BooleanField(default=False, editable=False)
+    structured_exercises_queued_at = models.DateTimeField(null=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -50,6 +53,18 @@ class SourceMaterial(models.Model):
             models.CheckConstraint(condition=models.Q(source_type__in=["text", "pdf", "website", "youtube", "prompt"]), name="source_valid_type"),
             models.CheckConstraint(condition=models.Q(status__in=["pending", "processing", "completed", "failed"]), name="source_valid_status"),
         ]
+
+    @property
+    def additional_exercises_pending(self):
+        """True while the extra formats are queued or running, unless the attempt was lost."""
+        if self.exercise_status != self.Status.COMPLETED or self.structured_exercises_checked:
+            return False
+        now = timezone.now()
+        queued, started = self.structured_exercises_queued_at, self.exercise_started_at
+        return bool(
+            queued and now - queued < timedelta(hours=1)
+            or self.exercise_token and started
+            and now - started < timedelta(seconds=settings.AI_PROCESSING_LEASE_SECONDS))
 
     def clean(self):
         super().clean()

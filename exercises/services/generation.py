@@ -53,9 +53,13 @@ def generate_for_source(source_id, user, *, structured=False):
             raise ProcessingError('Finish generating the original exercises first.', 409)
         if structured and source.structured_exercises_checked:
             return {'source_id': str(source.pk), 'status': 'completed', 'exercises_created': 0}
-        active = SourceMaterial.objects.filter(user=user,
-            exercise_started_at__gt=timezone.now() - timedelta(seconds=settings.AI_PROCESSING_LEASE_SECONDS)).filter(
-                Q(exercise_status='processing') | Q(exercise_token__isnull=False))
+        # Additional formats give way to the exercises a learner is waiting for. Clearing
+        # their token below stops that attempt; its saved batches stay and it can resume.
+        running = Q(exercise_status='processing')
+        if structured:
+            running |= Q(exercise_token__isnull=False)
+        active = SourceMaterial.objects.filter(running, user=user,
+            exercise_started_at__gt=timezone.now() - timedelta(seconds=settings.AI_PROCESSING_LEASE_SECONDS))
         if active.exists():
             raise ProcessingError('Exercise generation is already processing.', 409)
         # Fence expired workers even when the next request is for another source.
@@ -138,7 +142,7 @@ def generate_for_source(source_id, user, *, structured=False):
                 created += len(records)
         updates = dict(exercise_token=None, exercise_started_at=None, updated_at=timezone.now())
         if structured:
-            updates['structured_exercises_checked'] = True
+            updates.update(structured_exercises_checked=True, structured_exercises_queued_at=None)
         else:
             updates.update(exercise_status='completed', status='completed', error_message='')
         updated = SourceMaterial.objects.filter(pk=source_id, exercise_token=token).update(**updates)

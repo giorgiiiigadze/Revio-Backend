@@ -53,7 +53,7 @@ class PracticeViewSet(viewsets.GenericViewSet):
         page = self.paginate_queryset(qs)
         # History is deliberately compact; detail is the resume endpoint.
         return self.get_paginated_response([{'id':str(s.pk),'status':s.status,'session_type':s.session_type,'scope_type':s.scope_type,
-            'scope_id':str(s.scope_id),'started_at':s.started_at,'last_activity_at':s.last_activity_at,
+            'scope_id':str(s.scope_id) if s.scope_id else None,'started_at':s.started_at,'last_activity_at':s.last_activity_at,
             'completed_at':s.completed_at,'results':s.results} for s in page])
 
     def create(self, request):

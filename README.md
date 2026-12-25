@@ -72,9 +72,9 @@ Tests cover all five endpoints, password validation/hashing, email normalization
 ## Deployment notes
 
 - Set `DJANGO_DEBUG=False`, configure `DJANGO_ALLOWED_HOSTS`, provide production database credentials and strong secrets. HTTPS redirects and secure cookies are enabled when debug is false. Run `python manage.py check --deploy` with deployment settings.
-- Use a production WSGI/ASGI server, configure HTTPS at the reverse proxy, and apply migrations as a release step. If TLS terminates at a proxy, configure Django's proxy HTTPS setting only for a trusted proxy that strips incoming spoofed headers. Configure HSTS once HTTPS works correctly.
+- Use a production WSGI/ASGI server, configure HTTPS at the reverse proxy, and apply migrations as a release step. If TLS terminates at a proxy, set `TRUST_X_FORWARDED_PROTO=True`, but only for a trusted proxy that replaces any client-supplied `X-Forwarded-Proto`. Without it, every HTTPS request is redirected to itself. Configure HSTS once HTTPS works correctly.
 - DRF throttles registration to 5/hour, login to 10/minute, refresh and logout to 30/minute. Anonymous throttling uses client IP; authenticated logout uses user ID. The default in-memory cache applies limits per process and is suitable for local development. Configure a shared cache for multiple workers and enforce additional rate limits at the proxy/API gateway. DRF throttles are approximate and do not prevent distributed brute-force attacks.
-- `NUM_PROXIES=0` trusts the direct remote address. Set the exact trusted proxy count for your network before deploying; otherwise clients behind the proxy share one limit. Never trust arbitrary forwarded IP headers.
+- `NUM_PROXIES=0` trusts the direct remote address. Set the `NUM_PROXIES` environment variable to the exact trusted proxy count for your network before deploying; otherwise clients behind the proxy share one limit. Never trust arbitrary forwarded IP headers.
 - Schedule `python manage.py flushexpiredtokens` daily to remove expired outstanding/blacklisted tokens.
 - Email verification, password reset, and account recovery are outside this initial scope.
 
@@ -243,15 +243,15 @@ budget. SDK timeouts apply to network operations, so the lease is a recovery win
 not a strict overall execution deadline. Default DRF cache throttling is per process;
 use a shared cache and gateway limits for a multi-worker deployment. Source content
 and candidates are untrusted prompt data; schema and ownership checks are enforced
-server-side regardless of model behavior. No PDF/URL/YouTube extraction, Celery,
-Redis, vector search, exercises, or frontend changes are included.
+server-side regardless of model behavior. No PDF/URL/YouTube extraction or vector
+search is included.
 
 ## Step 4: automatic exercise generation
 
 Source processing now automatically generates exercises after committing knowledge.
 Automatic generation creates one each of `multiple_choice`, `flashcard`,
 `fill_in_blank`, and `active_recall` per concept by default. Updated clients can
-also [generate additional formats on demand](docs/practice.md#additional-exercise-formats).
+also [receive additional formats](docs/practice.md#additional-exercise-formats), generated in the background.
 An Exercise has a UUID, concept foreign key (cascade deletion), type, question,
 strict JSON content/answer, explanation, difficulty, timestamps, and a normalized
 question hash with a database uniqueness constraint per concept. Ownership follows
@@ -280,7 +280,8 @@ endpoint or the recovery endpoint resumes exercises without generating knowledge
 again. Expired attempts can be reclaimed after `AI_PROCESSING_LEASE_SECONDS`.
 Tokens fence stale responses; user-row locks serialize exercise claims across
 sources sharing concepts. Only one exercise generation runs per user at a time;
-a conflicting request receives 409 and can be retried. No database transaction
+a conflicting request receives 409 and can be retried. If that happens right after
+a source's knowledge is saved, the source is marked failed so clients can offer a retry. No database transaction
 is held during provider calls. Processing remains synchronous, so large sources
 may require a suitably configured HTTP server timeout or retry after interruption.
 
@@ -301,7 +302,7 @@ return 404. Retrieval is read-only; no create/update/delete API is provided.
 | POST | `/api/sources/{id}/exercises/generate/` | Recover missing exercises after knowledge generation |
 
 Lists use pages of 20 and accept `?page=2`, `?exercise_type=flashcard`, and
-`?difficulty=easy` (filters may be combined). Presentation records contain only
+`?difficulty=easy` (filters may be combined). Unknown filter values return 400. Presentation records contain only
 `id`, `concept_id`, `exercise_type`, `question`, `content`, and `difficulty`.
 Correct answers, explanations, reference answers and evaluation criteria are
 never serialized. Flashcards and active recall return empty content until future
@@ -494,6 +495,25 @@ local credentials immediately, invalidates late requests and performs revocation
 asynchronously on a best-effort basis. Offline logout does not guarantee server
 revocation. Integration smoke checks now mint access tokens directly, avoiding
 OutstandingToken inserts; they still make authenticated GET requests.
+
+## Background exercise generation
+
+Matching, ordering, select-all and multi-blank exercises are generated by a Celery
+worker after a source is ready to practice. The worker needs Redis and the same
+environment variables as the web server. Locally, set
+`REDIS_URL=redis://127.0.0.1:6379/0` in `.env`, then run in separate terminals:
+
+```sh
+docker compose up -d --wait redis
+python manage.py migrate
+python manage.py runserver
+celery -A config worker --loglevel=info --concurrency=2
+```
+
+In production, run the worker as its own supervised process next to the web server.
+`CELERY_BROKER_URL` defaults to `REDIS_URL`; set it to use a separate database or
+instance. Without a broker, the learner can still request these exercises. Each
+source uses additional paid requests. See [the practice guide](docs/practice.md#additional-exercise-formats).
 
 ## Step 5: practice sessions and answer evaluation
 

@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from exercises.models import Exercise, ReviewSession, ReviewSessionExercise
-from exercises.serializers import ExerciseSerializer
+from exercises.serializers import ExerciseSerializer, UsableExerciseList
 from exercises.services.practice import compatible_sessions
 from exercises.types import supported_types
 from sources.models import SourceMaterial
@@ -27,6 +27,7 @@ class HomeCatalogSerializer(serializers.ModelSerializer):
     illustration_key = serializers.CharField(source='concept.topic.subject.category', read_only=True)
 
     class Meta:
+        list_serializer_class = UsableExerciseList
         model = Exercise
         fields = ('exercise', 'source_title', 'concept_title', 'subject_id', 'subject_title', 'illustration_key')
 

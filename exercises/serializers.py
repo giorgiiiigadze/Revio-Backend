@@ -1,12 +1,31 @@
 from hashlib import sha256
+import logging
 
+from django.core.exceptions import ValidationError as ModelValidationError
 from rest_framework import serializers
 from exercises.models import Exercise
 from exercises.services.answer_text import format_correct_answer
 from exercises.validators import validate_exercise
 
+logger = logging.getLogger(__name__)
+
+
+class UsableExerciseList(serializers.ListSerializer):
+    """Leave out stored exercises that no longer validate instead of failing the page."""
+
+    def to_representation(self, data):
+        rows = []
+        for exercise in data.all() if hasattr(data, 'all') else data:
+            try:
+                rows.append(self.child.to_representation(exercise))
+            except ModelValidationError:
+                logger.warning('Skipped invalid stored exercise %s', exercise.pk)
+        return rows
+
+
 class ExerciseSerializer(serializers.ModelSerializer):
     class Meta:
+        list_serializer_class = UsableExerciseList
         model = Exercise
         fields = ('id', 'concept_id', 'exercise_type', 'question', 'content', 'difficulty')
         read_only_fields = fields

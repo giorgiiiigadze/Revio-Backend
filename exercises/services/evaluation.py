@@ -1,4 +1,5 @@
 """Evaluation is independent of transport and database lifecycle."""
+import re
 import unicodedata
 from rest_framework.exceptions import ValidationError
 from ai.evaluation import evaluate_recall, CORRECT_THRESHOLD
@@ -13,6 +14,15 @@ STRUCTURED_ANSWERS = {
     'multi_blank': ('texts', 'segments'),
 }
 
+# PostgreSQL cannot store null characters or unpaired surrogates.
+UNSTORABLE = re.compile('[\x00\ud800-\udfff]')
+
+
+def reject_unstorable(values):
+    if any(UNSTORABLE.search(value) for value in values):
+        raise ValidationError({'answer': 'Answer contains unsupported characters.'})
+
+
 def validate_answer(snapshot, answer, max_length):
     kind = snapshot['exercise_type']
     if kind in STRUCTURED_TYPES:
@@ -23,6 +33,7 @@ def validate_answer(snapshot, answer, max_length):
         raise ValidationError({'answer': f'Expected exactly one string field: {key}.'})
     if len(answer[key]) > max_length:
         raise ValidationError({'answer': 'Answer is too long.'})
+    reject_unstorable([answer[key]])
     if kind == 'multiple_choice' and answer[key] not in {o['id'] for o in snapshot['content']['options']}:
         raise ValidationError({'answer': 'Unknown option identifier.'})
     if kind == 'flashcard' and answer[key] not in RATINGS:
@@ -39,6 +50,7 @@ def validate_structured_answer(kind, content, answer, max_length):
         raise ValidationError({'answer': 'Invalid answer entries.'})
     if sum(map(len, values)) > max_length:
         raise ValidationError({'answer': 'Answer is too long.'})
+    reject_unstorable(values)
     if kind == 'multi_blank':
         if len(values) != len(options) - 1 or not any(value.strip() for value in values):
             raise ValidationError({'answer': 'Provide a value for each blank and fill in at least one.'})

@@ -6,9 +6,8 @@ from django.db.models.functions import RowNumber
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
-from django.core.exceptions import ValidationError as ModelValidationError
 from exercises.models import Exercise, ReviewSession
-from exercises.services.practice import assign_exercises, Conflict, require_compatible_session
+from exercises.services.practice import assign_exercises, Conflict, is_usable, require_compatible_session
 from exercises.types import LEGACY_TYPES
 from knowledge.models import Subject, Concept
 from recalls.models import RecallState
@@ -48,11 +47,8 @@ def create_recall(user, request_id, scope_type='all', scope_id=None, size=None, 
     ).filter(candidate_rank__lte=len(allowed_types))
     groups = defaultdict(list)
     for exercise in exercises:
-        try:
-            exercise.clean()
-        except (ModelValidationError, ValueError, TypeError, KeyError):
-            continue
-        groups[exercise.concept_id].append(exercise)
+        if is_usable(exercise):
+            groups[exercise.concept_id].append(exercise)
     selected, skips, types = [], [], defaultdict(int)
     for concept_id in concept_ids:
         if len(selected) >= size:

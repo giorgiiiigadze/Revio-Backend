@@ -50,6 +50,11 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PARSER_CLASSES": [
+        "config.parsers.SafeJSONParser",
+        "rest_framework.parsers.FormParser",
+        "rest_framework.parsers.MultiPartParser",
+    ],
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
     "DEFAULT_THROTTLE_RATES": {
         "exercise_generate": env("AI_EXERCISE_RATE", default="10/hour"),
@@ -57,8 +62,11 @@ REST_FRAMEWORK = {
         "source_process": env("AI_PROCESS_RATE", default="10/hour"),
         "register": "5/hour", "login": "10/minute", "refresh": "30/minute", "logout": "30/minute",
     },
-    "NUM_PROXIES": 0,
+    # Exact number of trusted proxies that append to X-Forwarded-For.
+    "NUM_PROXIES": env.int("NUM_PROXIES", default=0),
 }
+if REST_FRAMEWORK["NUM_PROXIES"] < 0:
+    raise ImproperlyConfigured("NUM_PROXIES must be zero or greater.")
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=5),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
@@ -75,6 +83,9 @@ USE_TZ = True
 STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 SECURE_SSL_REDIRECT = not DEBUG
+# Enable only behind a proxy that replaces any client-supplied X-Forwarded-Proto.
+if env.bool("TRUST_X_FORWARDED_PROTO", default=False):
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 SECURE_CONTENT_TYPE_NOSNIFF = True
@@ -100,7 +111,7 @@ if (AI_REQUEST_TIMEOUT <= 0 or AI_MAX_RETRIES < 0 or AI_MAX_RETRIES > 5
 
 EXERCISE_BATCH_SIZE = env.int('EXERCISE_BATCH_SIZE', default=3)
 EXERCISE_TYPES = ('multiple_choice', 'flashcard', 'fill_in_blank', 'active_recall')
-STRUCTURED_EXERCISES_ENABLED = env.bool('STRUCTURED_EXERCISES_ENABLED', default=False)
+STRUCTURED_EXERCISES_ENABLED = env.bool('STRUCTURED_EXERCISES_ENABLED', default=True)
 EXERCISES_PER_TYPE = env.int('EXERCISES_PER_TYPE', default=1)
 if not 1 <= EXERCISE_BATCH_SIZE <= 5 or not 1 <= EXERCISES_PER_TYPE <= 4:
     raise ValueError('Invalid exercise generation limits.')
@@ -115,6 +126,17 @@ elif DEBUG or 'test' in sys.argv:
     CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
 else:
     raise ImproperlyConfigured('REDIS_URL is required in production for shared rate limiting.')
+
+# Background exercise generation. Without a broker, learners can still request it.
+CELERY_BROKER_URL = '' if 'test' in sys.argv else env('CELERY_BROKER_URL', default=REDIS_URL)
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BROKER_TRANSPORT_OPTIONS = {'socket_connect_timeout': 2, 'socket_timeout': 5}
+CELERY_TASK_IGNORE_RESULT = True
+# Redeliver a job if its worker dies. Leases and duplicate checks make this safe.
+CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+
 SOURCE_USER_MAX_BYTES = env.int('SOURCE_USER_MAX_BYTES', default=100 * 1024 * 1024)
 SOURCE_USER_MAX_COUNT = env.int('SOURCE_USER_MAX_COUNT', default=1000)
 if SOURCE_USER_MAX_BYTES < 1 or SOURCE_USER_MAX_COUNT < 1:

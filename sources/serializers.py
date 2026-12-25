@@ -13,11 +13,13 @@ class SourceMaterialSerializer(serializers.ModelSerializer):
 
     error_message = serializers.SerializerMethodField()
     can_generate_more_exercises = serializers.SerializerMethodField()
+    additional_exercises_pending = serializers.BooleanField(read_only=True)
 
     def get_can_generate_more_exercises(self, obj):
         request = self.context.get('request')
         return bool(request and settings.STRUCTURED_EXERCISES_ENABLED and supported_types(request) == ALL_TYPES
-                    and obj.exercise_status == 'completed' and not obj.structured_exercises_checked)
+                    and obj.exercise_status == 'completed' and not obj.structured_exercises_checked
+                    and not obj.additional_exercises_pending)
 
     def get_error_message(self, obj):
         # Legacy or manually stored provider errors are never exposed.
@@ -35,7 +37,7 @@ class SourceMaterialSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = SourceMaterial
-        fields = ("id", "title", "source_type", "raw_text", "file", "url", "extracted_text", "status", "knowledge_generated", "exercise_status", "can_generate_more_exercises", "error_message", "created_at", "updated_at")
+        fields = ("id", "title", "source_type", "raw_text", "file", "url", "extracted_text", "status", "knowledge_generated", "exercise_status", "can_generate_more_exercises", "additional_exercises_pending", "error_message", "created_at", "updated_at")
         read_only_fields = ("id", "extracted_text", "status", "knowledge_generated", "exercise_status", "error_message", "created_at", "updated_at")
 
     def validate(self, attrs):

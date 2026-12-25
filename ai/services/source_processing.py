@@ -24,12 +24,26 @@ LEARNING_REQUEST = re.compile(
 )
 
 
-def process_source(source_id, user):
+def finish_with_exercises(source_id, user):
+    """Generate exercises, leaving the source retryable if generation cannot start."""
     from exercises.services.generation import generate_for_source
+    try:
+        generate_for_source(source_id, user)
+    except ProcessingError as exc:
+        # A claimed attempt records its own outcome. Only an unclaimed source still
+        # matches here, for example when another source was already generating.
+        SourceMaterial.objects.filter(
+            pk=source_id, user=user, knowledge_generated=True, status="processing",
+            exercise_status="pending", exercise_token__isnull=True,
+        ).update(status="failed", exercise_status="failed", error_message=str(exc), updated_at=timezone.now())
+        raise
+
+
+def process_source(source_id, user):
     existing = get_object_or_404(SourceMaterial, pk=source_id, user=user)
     if existing.knowledge_generated:
         if existing.exercise_status != 'completed':
-            generate_for_source(source_id, user)
+            finish_with_exercises(source_id, user)
         return {'source_id': str(existing.pk), 'status': 'completed', 'result': existing.processing_result}
     token = uuid4()
     now = timezone.now()
@@ -65,6 +79,12 @@ def process_source(source_id, user):
             # One bounded recheck without library candidates: an empty model
             # response is not evidence that the user's material is worthless.
             candidates = {'subjects': [], 'topics': [], 'concepts': []}
+            # The lease is budgeted for one provider request, so renew it for the second.
+            renewed = SourceMaterial.objects.filter(
+                pk=source_id, user=user, processing_token=token, status="processing",
+            ).update(processing_started_at=timezone.now())
+            if not renewed:
+                raise ProcessingError("Processing attempt was superseded. Please refresh.", 409)
             result = llm.generate(source.source_type, source.raw_text, candidates)
             generated = GeneratedKnowledge.model_validate_json(
                 result.model_dump_json() if isinstance(result, GeneratedKnowledge) else json.dumps(result))
@@ -86,7 +106,7 @@ def process_source(source_id, user):
             source.processing_token = None
             source.processing_started_at = None
             source.save()
-        generate_for_source(source_id, user)
+        finish_with_exercises(source_id, user)
         return {"source_id": str(source.pk), "status": "completed", "result": summary}
     except Http404:
         # Deletion may race with the provider call; there is no source left to update.

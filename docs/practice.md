@@ -15,7 +15,7 @@ The prefix is `/api/practice/sessions/`; preserve trailing slashes.
 | GET | `{id}/` | Resume session with ordered presentation and all persisted attempt states |
 | POST | `{id}/answer/` | Submit typed answer and UUID `submission_id`; 200, or 202 while processing |
 | POST | `{id}/reveal/` | Reveal flashcard answer; idempotent while active |
-| POST | `{id}/skip/` | Skip an unsubmitted assignment; repeat is safe while active |
+| POST | `{id}/skip/` | Skip an unsubmitted assignment or one whose evaluation failed; repeat is safe while active |
 | POST | `{id}/complete/` | Resolve every assignment first; terminal repeat returns stored results |
 | POST | `{id}/abandon/` | Preserve performance and mark abandoned; terminal repeat returns stored results |
 
@@ -40,11 +40,12 @@ SET_NULL on deletion. Historical snapshots remain until the owner is deleted.
 Snapshot immutability is an application service convention; direct administrative
 SQL/ORM writes bypass service permissions and lifecycle rules.
 
-Selection scans at most `PRACTICE_CANDIDATE_LIMIT` oldest exercises in scope,
+Selection scans at most `PRACTICE_CANDIDATE_LIMIT` exercises in scope,
 round-robins concepts, and prefers less represented types. Defaults: 12 exercises,
-maximum 50. Fewer available exercises are allowed; zero is rejected. No generation
+maximum 50. Exercises assigned least recently come first, so repeated sessions work
+through the whole scope. Fewer available exercises are allowed; zero is rejected. No generation
 occurs. Assignment position and presentation remain stable across resume requests.
-For scopes beyond the candidate cap, coverage is limited to that candidate pool.
+For scopes beyond the candidate cap, each session draws from the least recently assigned candidates.
 
 ## Evaluation and metrics
 
@@ -76,9 +77,19 @@ All four are graded on the server without a model call. An answer that earns
 partial credit contributes a Hard rating to recall scheduling. Expected answers
 appear after submission, and retries use the saved score and feedback.
 
-Apply the database migrations and ship the compatible client before setting
-`STRUCTURED_EXERCISES_ENABLED=True`. A completed source that can add exercises
-then returns `can_generate_more_exercises: true`. **Generate more exercises**
+These formats are added automatically. When a source finishes its basic exercises
+and the `/process/` or `/exercises/generate/` request sent
+`X-Revio-Exercise-Formats: 2`, the server queues a background job and responds
+without waiting for it. The learner can start practicing at once.
+
+Source responses describe the job. While it is queued or running,
+`additional_exercises_pending` is true and `can_generate_more_exercises` is false;
+poll the source and reload its exercises when pending becomes false. The job waits
+for other generation by the same learner, and gives way when they process another
+source. Provider failures are retried twice. If the job still fails, is lost for an
+hour, or no queue is configured, `can_generate_more_exercises` becomes true, so
+the button serves as the fallback. Set `STRUCTURED_EXERCISES_ENABLED=False` to turn
+off both. Sources completed earlier are not queued. **Generate more exercises**
 posts to `/api/sources/{id}/exercises/generate-more/` with an empty body. The
 generator checks which new formats fit the material, adds up to one per format
 per concept, and leaves existing exercise and recall records intact.
@@ -133,7 +144,8 @@ default 600s) is marked failed on resubmission; it is only reclaimed when that
 explicit retry flag is present. A GET remains read-only and can show the old
 processing state until a resubmission checks its lease. Maximum provider claims
 per attempt is `PRACTICE_MAX_EVALUATION_ATTEMPTS` (default 3). Exhausted attempts
-can be preserved by abandoning the session. Failed submissions cannot be skipped
+are kept if the learner skips the exercise, which lets the session complete, or
+abandons the session. A skipped failure earns no score or recall rating. Failed submissions cannot be edited
 or replaced by a new answer. Completion is blocked until all attempts finish;
 abandonment blocks live evaluations and fences expired workers.
 

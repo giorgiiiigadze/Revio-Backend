@@ -1,5 +1,5 @@
 from typing import Annotated, Literal
-from pydantic import Field, StringConstraints, create_model, model_validator
+from pydantic import Field, StringConstraints, create_model, field_validator, model_validator
 from ai.schemas import StrictModel
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
@@ -36,6 +36,11 @@ class BlankAnswer(StrictModel):
 class RecallAnswer(StrictModel):
     reference_answer: Text
     key_points: list[Short] = Field(min_length=1, max_length=10)
+
+    @field_validator('key_points')
+    @classmethod
+    def unique_points(cls, points):
+        return list(dict.fromkeys(points))
 
 class BaseExercise(StrictModel):
     exercise_type: str

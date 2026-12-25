@@ -72,11 +72,16 @@ class SourceMaterialViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
     def process(self, request, pk=None):
         from ai.exceptions import ProcessingError
         from ai.services.source_processing import process_source
+        from exercises.tasks import queue_additional_exercises
         source = self.get_object()
         try:
-            return Response(process_source(source.pk, request.user))
+            result = process_source(source.pk, request.user)
         except ProcessingError as exc:
             return Response({"detail": str(exc)}, status=exc.status_code)
+        # Repeating a finished request must not start another paid job.
+        if source.exercise_status != "completed":
+            queue_additional_exercises(request, source.pk)
+        return Response(result)
 
     @action(detail=True, methods=["get"])
     def knowledge(self, request, pk=None):
