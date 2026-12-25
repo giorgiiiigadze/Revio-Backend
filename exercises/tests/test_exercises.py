@@ -15,6 +15,7 @@ from ai.tests.test_pipeline import output
 from exercises.models import Exercise
 from exercises.services.generation import generate_for_source
 from exercises.tests.helpers import generated
+from exercises.types import LEGACY_TYPES
 from knowledge.models import Subject, Topic, Concept
 from sources.models import SourceMaterial
 from users.models import User
@@ -41,7 +42,7 @@ class ExerciseTests(APITestCase):
         self.assertEqual(self.run_generation()['exercises_created'], 4)
         self.assertEqual(self.run_generation()['exercises_created'], 0)
         self.provider.assert_called_once()
-        self.assertEqual(set(Exercise.objects.values_list('exercise_type', flat=True)), set(Exercise.Type.values))
+        self.assertEqual(set(Exercise.objects.values_list('exercise_type', flat=True)), set(LEGACY_TYPES))
         self.source.refresh_from_db()
         self.assertEqual((self.source.status, self.source.exercise_status), ('completed', 'completed'))
 

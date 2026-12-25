@@ -16,9 +16,15 @@ def exercise_key(kind, question, content):
     identity = [kind, normalize(question)]
     if kind == 'fill_in_blank':
         identity.append(normalize(content.get('sentence', '')))
-    elif kind == 'multiple_choice':
+    elif kind in ('multiple_choice', 'select_all'):
         # IDs and option ordering do not change the task.
         identity.append(sorted(normalize(o['text']) for o in content.get('options', [])))
+    elif kind == 'matching':
+        identity.extend(sorted(normalize(o['text']) for o in content[key]) for key in ('left', 'right'))
+    elif kind == 'ordering':
+        identity.append(sorted(normalize(o['text']) for o in content['items']))
+    elif kind == 'multi_blank':
+        identity.append([normalize(segment) for segment in content['segments']])
     return hashlib.sha256(json.dumps(identity, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
 
 def validate_exercise(data):
@@ -31,7 +37,7 @@ def validate_exercise(data):
 def validate_generated_presentation(data):
     # The instruction must not present a competing blank format or repeat a
     # second sentence. Apply to new generation, preserving legacy retrieval.
-    if data['exercise_type'] == 'fill_in_blank' and (
+    if data['exercise_type'] in ('fill_in_blank', 'multi_blank') and (
             '{{' in data['question'] or '}}' in data['question']
             or re.search(r'_{2,}|\.{3}|…', data['question'])):
         raise ValidationError('Blank exercises require a separate instruction and sentence.')

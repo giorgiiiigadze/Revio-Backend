@@ -15,6 +15,7 @@ from exercises.models import Exercise, ReviewSession, ReviewSessionExercise, Exe
 from exercises.services import practice
 from exercises.services.evaluation import evaluate, normalize
 from exercises.tests.helpers import generated
+from exercises.types import LEGACY_TYPES
 from knowledge.models import Subject, Topic, Concept
 from sources.models import SourceMaterial
 from users.models import User
@@ -28,7 +29,7 @@ def fixtures(user):
     topic = Topic.objects.create(subject=subject,title='Gradients')
     concept = Concept.objects.create(topic=topic,title='Chain rule',explanation='Differentiate composite functions')
     concept.source_materials.add(source)
-    rows = generated([{'concept_id':str(concept.pk),'requested_types':{k:1 for k in Exercise.Type.values}}])['concepts']
+    rows = generated([{'concept_id':str(concept.pk),'requested_types':{k:1 for k in LEGACY_TYPES}}])['concepts']
     exercises = {d['exercise_type']:Exercise.objects.create(concept=concept,**d) for d in rows[0]['exercises']}
     return source, subject, topic, concept, exercises
 

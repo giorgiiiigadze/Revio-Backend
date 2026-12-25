@@ -15,7 +15,7 @@ learning with Again. Skips, failed/incomplete evaluations and abandonment do not
 schedule reviews. Existing completion validation still requires every non-skipped
 assignment to have a completed evaluation.
 
-Policy v1:
+Rating rules for the original formats:
 
 | Evidence | Rating |
 | --- | --- |
@@ -25,6 +25,11 @@ Policy v1:
 | Incorrect/irrelevant active recall, score 0 | Again |
 | Partial active recall, score > 0 and < 0.9 | Hard |
 | Correct active recall, score >= 0.9 | Good |
+
+Policy version 2 also accepts deterministic results for matching, ordering,
+select-all, and multi-blank. A fully correct result contributes Good, partial
+credit contributes Hard, and zero credit contributes Again. A review that uses
+one of these results records policy version 2.
 
 The lowest eligible rating wins per concept/session. Easy requires exclusively
 Easy flashcard evidence. Contradictions cannot be averaged away. These mappings

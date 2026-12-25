@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -18,6 +19,7 @@ from ai.services import llm
 from ai.services.knowledge_generation import terms
 from ai.services.source_evidence import source_passages
 from exercises.models import Exercise
+from exercises.types import STRUCTURED_TYPES
 from exercises.validators import exercise_key, validate_generated_presentation
 from sources.models import SourceMaterial
 
@@ -39,7 +41,7 @@ def context_for(concept, source):
     return '\n'.join(row[2] for row in sorted(selected, key=lambda row: row[1]))[:4000]
 
 
-def generate_for_source(source_id, user):
+def generate_for_source(source_id, user, *, structured=False):
     token = uuid4()
     with transaction.atomic():
         # Same lock order as knowledge persistence; serializes claims across sources.
@@ -47,16 +49,24 @@ def generate_for_source(source_id, user):
         source = get_object_or_404(SourceMaterial.objects.select_for_update(), pk=source_id, user=user)
         if not source.knowledge_generated:
             raise ProcessingError('Generate knowledge before exercises.', 409)
-        active = SourceMaterial.objects.filter(user=user, exercise_status='processing',
-            exercise_started_at__gt=timezone.now() - timedelta(seconds=settings.AI_PROCESSING_LEASE_SECONDS))
+        if structured and source.exercise_status != 'completed':
+            raise ProcessingError('Finish generating the original exercises first.', 409)
+        if structured and source.structured_exercises_checked:
+            return {'source_id': str(source.pk), 'status': 'completed', 'exercises_created': 0}
+        active = SourceMaterial.objects.filter(user=user,
+            exercise_started_at__gt=timezone.now() - timedelta(seconds=settings.AI_PROCESSING_LEASE_SECONDS)).filter(
+                Q(exercise_status='processing') | Q(exercise_token__isnull=False))
         if active.exists():
             raise ProcessingError('Exercise generation is already processing.', 409)
         # Fence expired workers even when the next request is for another source.
         SourceMaterial.objects.filter(user=user, exercise_status='processing').update(
             exercise_status='failed', status='failed', exercise_token=None,
             exercise_started_at=None, error_message='Exercise generation expired. Please retry.')
-        source.exercise_status = 'processing'
-        source.status = 'processing'
+        SourceMaterial.objects.filter(user=user, exercise_status='completed', exercise_token__isnull=False).update(
+            exercise_token=None, exercise_started_at=None)
+        if not structured:
+            source.exercise_status = 'processing'
+            source.status = 'processing'
         source.exercise_token = token
         source.exercise_started_at = timezone.now()
         source.save()
@@ -69,14 +79,19 @@ def generate_for_source(source_id, user):
         for concept in concepts:
             existing = list(concept.exercises.all())
             counts = Counter(e.exercise_type for e in existing)
-            missing = {kind: max(0, settings.EXERCISES_PER_TYPE - counts[kind]) for kind in settings.EXERCISE_TYPES}
-            missing = {k:v for k,v in missing.items() if v}
-            if missing:
+            missing = {} if structured else {
+                kind: settings.EXERCISES_PER_TYPE - counts[kind]
+                for kind in settings.EXERCISE_TYPES if counts[kind] < settings.EXERCISES_PER_TYPE
+            }
+            optional = [kind for kind in STRUCTURED_TYPES if not counts[kind]] if structured else []
+            if missing or optional:
                 pending.append({'concept_id': str(concept.pk), 'subject': concept.topic.subject.title,
                     'topic': concept.topic.title, 'title': concept.title, 'explanation': concept.explanation,
                     'source_type': source.source_type, 'source_context': context_for(concept, source),
                     'requested_types': missing, 'requested_count': sum(missing.values()),
                     'existing_questions': [e.question for e in existing][:16]})
+                if optional:
+                    pending[-1]['optional_types'] = optional
         # Each batch renews the lease; responses are fenced before writes.
         for start in range(0, len(pending), settings.EXERCISE_BATCH_SIZE):
             batch = pending[start:start + settings.EXERCISE_BATCH_SIZE]
@@ -90,7 +105,13 @@ def generate_for_source(source_id, user):
                 raise GenerationError('AI returned invalid concept references.', 502)
             records = []
             for row in parsed.concepts:
-                if Counter(e.exercise_type for e in row.exercises) != Counter(expected[row.concept_id]['requested_types']):
+                request = expected[row.concept_id]
+                counts = Counter(e.exercise_type for e in row.exercises)
+                if structured:
+                    valid = set(counts) <= set(request['optional_types']) and all(count == 1 for count in counts.values())
+                else:
+                    valid = counts == Counter(request['requested_types'])
+                if not valid:
                     raise GenerationError('AI returned incomplete exercise types.', 502)
                 hashes = set()
                 for data in row.exercises:
@@ -115,9 +136,12 @@ def generate_for_source(source_id, user):
                 records = [exercise for exercise in records if exercise.concept_id in linked_ids]
                 Exercise.objects.bulk_create(records)
                 created += len(records)
-        updated = SourceMaterial.objects.filter(pk=source_id, exercise_token=token).update(
-            exercise_status='completed', status='completed', exercise_token=None, exercise_started_at=None,
-            error_message='', updated_at=timezone.now())
+        updates = dict(exercise_token=None, exercise_started_at=None, updated_at=timezone.now())
+        if structured:
+            updates['structured_exercises_checked'] = True
+        else:
+            updates.update(exercise_status='completed', status='completed', error_message='')
+        updated = SourceMaterial.objects.filter(pk=source_id, exercise_token=token).update(**updates)
         if not updated:
             raise ProcessingError('Exercise attempt was superseded.', 409)
         return {'source_id': str(source_id), 'status': 'completed', 'exercises_created': created}
@@ -130,7 +154,8 @@ def generate_for_source(source_id, user):
             error = GenerationError('AI returned invalid exercise data. Please retry.', 502)
         else:
             error = GenerationError('Exercise generation failed. Please retry.', 503)
-        SourceMaterial.objects.filter(pk=source_id, exercise_token=token).update(
-            exercise_status='failed', status='failed', exercise_token=None, exercise_started_at=None,
-            error_message=str(error), updated_at=timezone.now())
+        updates = dict(exercise_token=None, exercise_started_at=None, updated_at=timezone.now())
+        if not structured:
+            updates.update(exercise_status='failed', status='failed', error_message=str(error))
+        SourceMaterial.objects.filter(pk=source_id, exercise_token=token).update(**updates)
         raise error from None

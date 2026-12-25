@@ -136,3 +136,25 @@ answer, grammatical blank completions, meaningful recall tasks, calibrated
 difficulty, consistent placeholders, duplicate avoidance, and exact type counts.
 Revise any failing exercise before returning the batch.
 """
+
+STRUCTURED_EXERCISE_PROMPT = """
+OPTIONAL EXERCISE TYPES
+- For each optional type, return an array with one exercise if the supplied concept
+  supports a clear, grounded task, or an empty array otherwise. The exact-count
+  instruction applies only to required types. Do not invent content to fill a slot.
+- matching: Provide 3 to 5 distinct items per side as left and right arrays of
+  {id, text}. Use unambiguous one-to-one pairs. correct_answer.right_ids gives the
+  correct right ID for each left item in left array order.
+- ordering: Provide 3 to 6 distinct items with IDs in content.items. Choose a
+  process or sequence with exactly one grounded order. Avoid numbering the text
+  or writing hints that give away the sequence. correct_answer.item_ids lists
+  every item ID in the correct order.
+- select_all: Provide four distinct options with two or three correct options.
+  correct_answer.option_ids contains every correct ID. Use a question for which
+  each option can be independently judged under the same stated conditions.
+- multi_blank: Put 2 to 4 gaps in a grounded passage. content.segments contains
+  the text before, between and after gaps, without gap markers. The first or last
+  segment may be empty, and every segment between gaps must contain visible text.
+  correct_answer.blanks contains one accepted_answers list and case_sensitive
+  boolean per gap, in order. Include natural equivalents when supported.
+"""

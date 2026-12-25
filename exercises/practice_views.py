@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from ai.exceptions import ProcessingError
 from exercises.models import ReviewSession
 from exercises.services import practice
+from exercises.types import ALL_TYPES, supported_types
 from sources.views import ContentPagination
 
 class StrictSerializer(serializers.Serializer):
@@ -47,6 +48,8 @@ class PracticeViewSet(viewsets.GenericViewSet):
             if status not in ['in_progress','completed','abandoned']:
                 raise serializers.ValidationError({'status':'Invalid session status.'})
             qs = qs.filter(status=status)
+        if status is None or status == 'in_progress':
+            qs = practice.compatible_sessions(qs, supported_types(request), include_terminal=status is None)
         page = self.paginate_queryset(qs)
         # History is deliberately compact; detail is the resume endpoint.
         return self.get_paginated_response([{'id':str(s.pk),'status':s.status,'session_type':s.session_type,'scope_type':s.scope_type,
@@ -57,16 +60,25 @@ class PracticeViewSet(viewsets.GenericViewSet):
         data = CreateSession(data=request.data)
         data.is_valid(raise_exception=True)
         values = data.validated_data
-        session = practice.create_session(request.user, values['scope_type'],values['scope_id'],values.get('size',settings.PRACTICE_DEFAULT_SIZE))
+        session = practice.create_session(request.user, values['scope_type'], values['scope_id'],
+                                          values.get('size', settings.PRACTICE_DEFAULT_SIZE), supported_types(request))
         return Response(practice.session_data(session),status=201)
 
     def retrieve(self, request, pk=None):
-        return Response(practice.session_data(practice.owned_session(request.user, pk)))
+        session = practice.owned_session(request.user, pk)
+        practice.require_compatible_session(session, supported_types(request))
+        return Response(practice.session_data(session))
+
+    def check_client(self, request, pk):
+        types = supported_types(request)
+        if types != ALL_TYPES:
+            practice.require_compatible_session(practice.owned_session(request.user, pk), types)
 
     @action(detail=True, methods=['post'])
     def answer(self, request, pk=None):
         data = AnswerRequest(data=request.data)
         data.is_valid(raise_exception=True)
+        self.check_client(request, pk)
         try:
             result = practice.submit(request.user, pk, **data.validated_data)
         except ProcessingError as exc:
@@ -77,17 +89,20 @@ class PracticeViewSet(viewsets.GenericViewSet):
     def reveal(self, request, pk=None):
         data = ExerciseRequest(data=request.data)
         data.is_valid(raise_exception=True)
+        self.check_client(request, pk)
         return Response(practice.reveal_or_skip(request.user,pk,**data.validated_data,reveal=True))
 
     @action(detail=True, methods=['post'])
     def skip(self, request, pk=None):
         data = ExerciseRequest(data=request.data)
         data.is_valid(raise_exception=True)
+        self.check_client(request, pk)
         return Response(practice.reveal_or_skip(request.user,pk,**data.validated_data))
 
     def terminal(self, request, pk, abandon=False):
         data = StrictSerializer(data=request.data)
         data.is_valid(raise_exception=True)
+        self.check_client(request, pk)
         return Response(practice.finalize(request.user,pk,abandon=abandon))
 
     @action(detail=True, methods=['post'])

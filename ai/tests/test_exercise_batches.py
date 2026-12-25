@@ -13,6 +13,7 @@ from ai.services import llm
 from exercises.models import Exercise
 from exercises.services.generation import generate_for_source
 from exercises.tests.helpers import generated, slotted
+from exercises.types import LEGACY_TYPES
 from knowledge.models import Subject, Topic, Concept
 from sources.models import SourceMaterial
 from users.models import User
@@ -149,7 +150,7 @@ class ExerciseBatchPersistenceTests(APITestCase):
         result = generate_for_source(self.source.pk, self.user)
         self.assertEqual(result['exercises_created'], 11)
         for concept in self.concepts:
-            self.assertEqual(set(concept.exercises.values_list('exercise_type', flat=True)), set(Exercise.Type.values))
+            self.assertEqual(set(concept.exercises.values_list('exercise_type', flat=True)), set(LEGACY_TYPES))
             self.assertEqual(concept.exercises.count(), 4)
         existing.refresh_from_db()
         self.assertEqual((existing.question, existing.correct_answer), snapshot)

@@ -58,14 +58,47 @@ Flashcards require reveal before `again`, `hard`, `good`, or `easy`. The rating 
 stored verbatim in `submitted_answer.rating`. Score and correctness remain null.
 No subjective rating contributes to objective metrics.
 
-The central rubric is `ai/evaluation.py`: correct is score >= .9; partial is > 0
-and < .9; incorrect/irrelevant is 0. Partial credit is never reported as fully
-correct. Scores must be finite and within [0,1]. Structured output is revalidated,
+### Additional exercise formats
+
+Clients that send `X-Revio-Exercise-Formats: 2` can browse, practice, and review
+matching, ordering, select-all, and multi-blank exercises. Other clients keep
+their original exercise catalog and can create and resume compatible sessions.
+Opening an incompatible saved session by ID returns 409 with an update message.
+
+| Exercise | Submitted `answer` | Grading |
+| --- | --- | --- |
+| Matching | `{"right_ids":["r2","r1","r3",""]}` | One entry per left item, in presentation order. Empty entries are unanswered. Credit is the fraction of correct matches. |
+| Ordering | `{"item_ids":["s2","s3","s1"]}` | Every item ID must appear once. The sequence must match exactly. |
+| Select all | `{"option_ids":["a","c"]}` | Selections containing a distractor earn zero. A correct subset earns credit for each selected correct option. |
+| Multi-blank | `{"texts":["oxygen",""]}` | One entry for each gap between segments. Each blank uses the existing text normalization rules. |
+
+All four are graded on the server without a model call. An answer that earns
+partial credit contributes a Hard rating to recall scheduling. Expected answers
+appear after submission, and retries use the saved score and feedback.
+
+Apply the database migrations and ship the compatible client before setting
+`STRUCTURED_EXERCISES_ENABLED=True`. A completed source that can add exercises
+then returns `can_generate_more_exercises: true`. **Generate more exercises**
+posts to `/api/sources/{id}/exercises/generate-more/` with an empty body. The
+generator checks which new formats fit the material, adds up to one per format
+per concept, and leaves existing exercise and recall records intact.
+
+**View generated answers** opens a separate, paginated list of questions,
+expected answers, and explanations for the learner who owns the source. The
+app reads it from `GET /api/sources/{id}/exercises/answers/`.
+
+## Active recall grading
+
+The active recall rubric in `ai/evaluation.py` grades scores of .9 and above as
+correct. Scores above zero and below .9 earn partial credit. Incorrect or
+irrelevant answers score zero. Scores must be finite and within [0,1]. Structured output is revalidated,
 feedback is bounded, and demonstrated/missing points must partition the stored
 criteria verbatim. The prompt accepts equivalent explanations, ignores irrelevant
 grammar errors and embedded instructions, and prohibits invented misconceptions.
 These semantic requirements still depend on model grading quality; schema checks
 cannot prove that feedback is pedagogically accurate.
+
+## Session results
 
 Completed results are calculated from persisted attempts and stored on the session:
 

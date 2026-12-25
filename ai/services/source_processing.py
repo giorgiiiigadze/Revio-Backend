@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import timedelta
 from uuid import uuid4
 
@@ -15,6 +16,12 @@ from ai.schemas import GeneratedKnowledge
 from ai.services import llm
 from ai.services.knowledge_generation import candidates_for, persist
 from sources.models import SourceMaterial
+
+
+LEARNING_REQUEST = re.compile(
+    r'\A\s*(?:please\s+)?(?:teach me|help me learn|explain to me|walk me through)\s+\S',
+    re.IGNORECASE,
+)
 
 
 def process_source(source_id, user):
@@ -41,11 +48,13 @@ def process_source(source_id, user):
             raise ProcessingError("This source is already processing.", 409)
         if not source.raw_text.strip() or len(source.raw_text) > settings.AI_MAX_SOURCE_LENGTH:
             raise ProcessingError("Source text is empty or exceeds the supported length.", 400)
+        if source.source_type == SourceMaterial.SourceType.TEXT and LEARNING_REQUEST.match(source.raw_text):
+            source.source_type = SourceMaterial.SourceType.PROMPT
         source.status = "processing"
         source.error_message = ""
         source.processing_token = token
         source.processing_started_at = now
-        source.save(update_fields=["status", "error_message", "processing_token", "processing_started_at", "updated_at"])
+        source.save(update_fields=["source_type", "status", "error_message", "processing_token", "processing_started_at", "updated_at"])
     try:
         candidates = candidates_for(user, source.raw_text)
         result = llm.generate(source.source_type, source.raw_text, candidates)

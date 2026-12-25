@@ -39,6 +39,7 @@ class SourceMaterial(models.Model):
     exercise_status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING, editable=False)
     exercise_token = models.UUIDField(null=True, editable=False)
     exercise_started_at = models.DateTimeField(null=True, editable=False)
+    structured_exercises_checked = models.BooleanField(default=False, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

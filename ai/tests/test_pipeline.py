@@ -9,7 +9,7 @@ from django.test import override_settings
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
-from ai.exceptions import GenerationError, ProcessingError
+from ai.exceptions import GenerationError, ProcessingError, SOURCE_EVIDENCE_ERROR
 from ai.schemas import GeneratedKnowledge
 from ai.services.source_processing import process_source
 from knowledge.models import Subject, Topic, Concept
@@ -71,6 +71,26 @@ class PipelineTests(APITestCase):
         self.assertEqual(self.run_source(), first)
         self.mock.assert_called_once()
         self.assertEqual(self.source.concepts.count(), 1)
+
+    def test_teaching_request_saved_as_notes_processes_as_learning_prompt(self):
+        data = output()
+        data['subjects'][0]['topics'][0]['concepts'][0]['source_evidence'] = None
+        self.mock.return_value = data
+        raw_text = 'Teach me how supervised machine learning works.'
+        for status in ('pending', 'failed'):
+            with self.subTest(status=status):
+                source = self.new_source(raw_text=raw_text, status=status,
+                                         error_message=SOURCE_EVIDENCE_ERROR if status == 'failed' else '')
+                url = f'/api/sources/{source.pk}/'
+                response = self.client.post(url + 'process/')
+                self.assertEqual(response.status_code, 200, response.data)
+                self.assertEqual(self.mock.call_args.args[:2], ('prompt', raw_text))
+                self.assertEqual(self.client.get(url).data['source_type'], 'prompt')
+                source.refresh_from_db()
+                self.assertEqual(source.status, 'completed')
+                self.assertEqual(source.exercise_status, 'completed')
+                self.assertEqual(source.raw_text, raw_text)
+                self.assertEqual(source.concepts.get().exercises.count(), 4)
 
     def test_reuse_normalized_titles_and_preserve_explanations(self):
         self.run_source()

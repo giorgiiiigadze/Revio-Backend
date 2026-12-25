@@ -7,8 +7,10 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from exercises.models import Exercise, ReviewSessionExercise
+from exercises.models import Exercise, ReviewSession, ReviewSessionExercise
 from exercises.serializers import ExerciseSerializer
+from exercises.services.practice import compatible_sessions
+from exercises.types import supported_types
 from sources.models import SourceMaterial
 
 
@@ -41,7 +43,8 @@ class HomeCatalog(generics.ListAPIView):
             user=self.request.user, concepts__id=OuterRef('concept_id')
         ).order_by('-created_at', '-id')
         return (
-            Exercise.objects.filter(concept__topic__subject__user=self.request.user)
+            Exercise.objects.filter(concept__topic__subject__user=self.request.user,
+                                    exercise_type__in=supported_types(self.request))
             .select_related('concept__topic__subject')
             .annotate(
                 home_source_id=Subquery(sources.values('id')[:1]),
@@ -66,8 +69,10 @@ class HomeProgress(APIView):
             assignments.filter(attempt__evaluation_status='completed', exercise__isnull=False)
             .order_by().values_list('original_exercise_id', flat=True).distinct()
         )
+        visible_sessions = compatible_sessions(ReviewSession.objects.filter(user=request.user, status='in_progress'),
+                                               supported_types(request))
         active = (
-            assignments.filter(session__status='in_progress')
+            assignments.filter(session__in=visible_sessions)
             .order_by('session_id', 'position')
             .values('session_id', 'session__last_activity_at', 'original_exercise_id',
                     'position', 'skipped_at', 'revealed_at', 'attempt__created_at',

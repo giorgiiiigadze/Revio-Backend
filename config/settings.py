@@ -100,6 +100,7 @@ if (AI_REQUEST_TIMEOUT <= 0 or AI_MAX_RETRIES < 0 or AI_MAX_RETRIES > 5
 
 EXERCISE_BATCH_SIZE = env.int('EXERCISE_BATCH_SIZE', default=3)
 EXERCISE_TYPES = ('multiple_choice', 'flashcard', 'fill_in_blank', 'active_recall')
+STRUCTURED_EXERCISES_ENABLED = env.bool('STRUCTURED_EXERCISES_ENABLED', default=False)
 EXERCISES_PER_TYPE = env.int('EXERCISES_PER_TYPE', default=1)
 if not 1 <= EXERCISE_BATCH_SIZE <= 5 or not 1 <= EXERCISES_PER_TYPE <= 4:
     raise ValueError('Invalid exercise generation limits.')

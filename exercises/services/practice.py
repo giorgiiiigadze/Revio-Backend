@@ -4,6 +4,7 @@ import logging
 from datetime import timedelta
 from django.conf import settings
 from django.db import transaction, IntegrityError
+from django.db.models import Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.exceptions import APIException, ValidationError
@@ -11,6 +12,7 @@ from ai.exceptions import ProcessingError
 from exercises.models import Exercise, ReviewSession, ReviewSessionExercise, ExerciseAttempt
 from exercises.serializers import ExerciseSerializer
 from exercises.services.evaluation import evaluate, validate_answer, RATINGS
+from exercises.types import ALL_TYPES, LEGACY_TYPES
 from knowledge.models import Subject, Topic, Concept
 from sources.models import SourceMaterial
 from users.models import User
@@ -31,6 +33,22 @@ def owned_session(user, pk, lock=False):
     return get_object_or_404(qs, pk=pk)
 
 
+def compatible_sessions(sessions, allowed_types, *, include_terminal=False):
+    if allowed_types == ALL_TYPES:
+        return sessions
+    unsupported = ReviewSessionExercise.objects.filter(session_id=OuterRef('pk')).exclude(
+        snapshot__exercise_type__in=allowed_types)
+    supported = Q(~Exists(unsupported))
+    if include_terminal:
+        supported |= ~Q(status='in_progress')
+    return sessions.filter(supported)
+
+
+def require_compatible_session(session, allowed_types):
+    if allowed_types != ALL_TYPES and session.assignments.exclude(snapshot__exercise_type__in=allowed_types).exists():
+        raise Conflict('Update Revio to open this saved session.')
+
+
 def active(session):
     if session.status != 'in_progress':
         raise Conflict('Only an in-progress session accepts this operation.')
@@ -41,7 +59,7 @@ def assignment(session, exercise_id):
 
 
 @transaction.atomic
-def create_session(user, scope_type, scope_id, size):
+def create_session(user, scope_type, scope_id, size, allowed_types=LEGACY_TYPES):
     User.objects.select_for_update().get(pk=user.pk)
     scopes = {
         'source': (SourceMaterial, {'user': user}, 'concept__source_materials'),
@@ -52,7 +70,9 @@ def create_session(user, scope_type, scope_id, size):
     model, ownership, lookup = scopes[scope_type]
     resource = get_object_or_404(model, pk=scope_id, **ownership)
     # Bound selection work independently of a user's entire exercise inventory.
-    candidates = Exercise.objects.filter(**{lookup:resource}, concept__topic__subject__user=user).select_related('concept').order_by('created_at','id').distinct()[:settings.PRACTICE_CANDIDATE_LIMIT]
+    candidates = (Exercise.objects.filter(**{lookup: resource}, concept__topic__subject__user=user,
+                                         exercise_type__in=allowed_types)
+                  .select_related('concept').order_by('created_at', 'id').distinct()[:settings.PRACTICE_CANDIDATE_LIMIT])
     groups = defaultdict(deque)
     for exercise in candidates:
         groups[exercise.concept_id].append(exercise)
@@ -100,6 +120,8 @@ def attempt_data(attempt):
     if attempt.evaluation_status == 'completed':
         result.update(attempt.evaluation)
         result['correct_answer'] = row.snapshot['correct_answer']
+        if reference_text := result.pop('reference_text', None):
+            result['correct_answer'] = {**result['correct_answer'], 'reference_answer': reference_text}
         result['explanation'] = row.snapshot['explanation']
     return result
 

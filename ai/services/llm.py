@@ -91,7 +91,7 @@ def generate(source_type, text, candidates):
 def generate_exercises(concepts):
     from pydantic import BaseModel
     from ai.exercise_schemas import ConceptExercises, GeneratedExercises, exercise_batch_schema
-    from ai.prompts import EXERCISE_PROMPT
+    from ai.prompts import EXERCISE_PROMPT, STRUCTURED_EXERCISE_PROMPT
     schema = exercise_batch_schema(concepts)
     # Never ask the model to copy UUIDs or determine concept ownership. Required
     # object slots and per-type array lengths also prevent missing/duplicate rows.
@@ -99,12 +99,16 @@ def generate_exercises(concepts):
         f'concept_{index}': {key: value for key, value in concept.items() if key != 'concept_id'}
         for index, concept in enumerate(concepts, 1)
     }}
-    result = request_structured(EXERCISE_PROMPT, payload, schema)
+    prompt = EXERCISE_PROMPT
+    if any(concept.get('optional_types') for concept in concepts):
+        prompt += STRUCTURED_EXERCISE_PROMPT
+    result = request_structured(prompt, payload, schema)
     parsed = schema.model_validate_json(
         result.model_dump_json() if isinstance(result, BaseModel) else json.dumps(result))
     rows = []
     for index, concept in enumerate(concepts, 1):
         slot = getattr(parsed.concepts, f'concept_{index}')
-        exercises = [exercise for kind in concept['requested_types'] for exercise in getattr(slot, kind)]
+        kinds = [*concept['requested_types'], *concept.get('optional_types', ())]
+        exercises = [exercise for kind in kinds for exercise in getattr(slot, kind)]
         rows.append(ConceptExercises(concept_id=concept['concept_id'], exercises=exercises))
     return GeneratedExercises(concepts=rows)

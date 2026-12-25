@@ -1,6 +1,7 @@
 import uuid
 from django.db import models
 from exercises.validators import exercise_key, validate_exercise
+from exercises.types import ALL_TYPES
 
 class Exercise(models.Model):
     class Type(models.TextChoices):
@@ -8,6 +9,10 @@ class Exercise(models.Model):
         FLASHCARD = 'flashcard', 'Flashcard'
         FILL_IN_BLANK = 'fill_in_blank', 'Fill in the blank'
         ACTIVE_RECALL = 'active_recall', 'Active recall'
+        MATCHING = 'matching', 'Matching'
+        ORDERING = 'ordering', 'Put in order'
+        SELECT_ALL = 'select_all', 'Select all that apply'
+        MULTI_BLANK = 'multi_blank', 'Multiple blanks'
     class Difficulty(models.TextChoices):
         EASY = 'easy', 'Easy'
         MEDIUM = 'medium', 'Medium'
@@ -28,7 +33,7 @@ class Exercise(models.Model):
         indexes = [models.Index(fields=['concept', 'exercise_type', 'difficulty'])]
         constraints = [
             models.UniqueConstraint(fields=['concept', 'question_hash'], name='exercise_unique_question'),
-            models.CheckConstraint(condition=models.Q(exercise_type__in=['multiple_choice','flashcard','fill_in_blank','active_recall']), name='exercise_valid_type'),
+            models.CheckConstraint(condition=models.Q(exercise_type__in=ALL_TYPES), name='exercise_valid_type'),
             models.CheckConstraint(condition=models.Q(difficulty__in=['easy','medium','hard']), name='exercise_valid_difficulty'),
         ]
     def clean(self):

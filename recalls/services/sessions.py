@@ -8,14 +8,15 @@ from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 from django.core.exceptions import ValidationError as ModelValidationError
 from exercises.models import Exercise, ReviewSession
-from exercises.services.practice import assign_exercises, Conflict
+from exercises.services.practice import assign_exercises, Conflict, require_compatible_session
+from exercises.types import LEGACY_TYPES
 from knowledge.models import Subject, Concept
 from recalls.models import RecallState
 from users.models import User
 
 
 @transaction.atomic
-def create_recall(user, request_id, scope_type='all', scope_id=None, size=None):
+def create_recall(user, request_id, scope_type='all', scope_id=None, size=None, allowed_types=LEGACY_TYPES):
     size = settings.PRACTICE_DEFAULT_SIZE if size is None else size
     if scope_type not in ('all', 'subject', 'concept') or not 1 <= size <= settings.PRACTICE_MAX_SIZE:
         raise ValidationError('Invalid recall scope or size.')
@@ -25,6 +26,7 @@ def create_recall(user, request_id, scope_type='all', scope_id=None, size=None):
     if existing:
         if existing.recall_request != request:
             raise Conflict('Request identifier was already used with different parameters.')
+        require_compatible_session(existing, allowed_types)
         return existing, False
     states = RecallState.objects.filter(concept__topic__subject__user=user, next_review_at__lte=timezone.now())
     if scope_type == 'subject':
@@ -37,13 +39,13 @@ def create_recall(user, request_id, scope_type='all', scope_id=None, size=None):
         raise ValidationError('General recall sessions do not accept scope_id.')
     # Work is bounded even when a large inventory lacks usable exercises.
     concept_ids = list(states.order_by('next_review_at', 'concept_id').values_list('concept_id', flat=True)[:settings.PRACTICE_CANDIDATE_LIMIT])
-    exercises = Exercise.objects.filter(concept_id__in=concept_ids).select_related('concept').annotate(
+    exercises = Exercise.objects.filter(concept_id__in=concept_ids, exercise_type__in=allowed_types).select_related('concept').annotate(
         last_assigned=Max('session_assignments__session__started_at'),
         assignment_count=Count('session_assignments'),
         evaluated_count=Count('session_assignments__attempt', filter=Q(session_assignments__attempt__evaluation_status='completed')),
     ).annotate(candidate_rank=Window(expression=RowNumber(), partition_by=[F('concept_id')],
         order_by=[F('last_assigned').asc(nulls_first=True), F('assignment_count').asc(), F('evaluated_count').asc(), F('id').asc()])
-    ).filter(candidate_rank__lte=4)
+    ).filter(candidate_rank__lte=len(allowed_types))
     groups = defaultdict(list)
     for exercise in exercises:
         try:

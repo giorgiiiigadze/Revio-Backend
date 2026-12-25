@@ -2,7 +2,7 @@ import logging
 import re
 
 from knowledge.models import Concept, Subject, Topic
-from ai.exceptions import GenerationError
+from ai.exceptions import GenerationError, SOURCE_EVIDENCE_ERROR
 from ai.services.source_evidence import evidence_text
 
 logger = logging.getLogger(__name__)
@@ -67,7 +67,7 @@ def validate_grounding(source, generated):
                 if reason:
                     # No quotes, source content, titles, or provider payloads in logs.
                     logger.warning('Knowledge grounding rejected: reason=%s', reason)
-                    raise GenerationError('AI returned knowledge without valid source evidence. Please retry.', 502)
+                    raise GenerationError(SOURCE_EVIDENCE_ERROR, 502)
 
 
 

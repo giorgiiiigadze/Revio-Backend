@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from sources.views import ContentPagination
 from exercises.services.practice import session_data
+from exercises.types import supported_types
 from knowledge.models import Concept, Subject
 from recalls.models import RecallState, RecallReview
 from recalls.serializers import ScheduleQuery, CreateRecall, RecallStateSerializer, RecallReviewSerializer
@@ -116,5 +117,5 @@ class Sessions(RecallView):
     def post(self, request):
         serializer = CreateRecall(data=request.data)
         serializer.is_valid(raise_exception=True)
-        session, created = create_recall(request.user, **serializer.validated_data)
+        session, created = create_recall(request.user, **serializer.validated_data, allowed_types=supported_types(request))
         return Response(session_data(session), status=201 if created else 200)

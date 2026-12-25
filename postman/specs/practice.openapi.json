@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Revio practice and recalls API",
-    "version": "1.1.0",
-    "description": "Practice sessions and concept-level FSRS recalls. See docs/practice.md and docs/recalls.md. Existing results remain compatible; old completed sessions may omit recall arrays."
+    "version": "1.2.0",
+    "description": "Practice sessions and concept-level FSRS recalls. Send the X-Revio-Exercise-Formats header with value 2 to access matching, ordering, select-all, and multi-blank exercises. See docs/practice.md and docs/recalls.md."
   },
   "servers": [
     {
@@ -160,7 +160,11 @@
               "multiple_choice",
               "fill_in_blank",
               "flashcard",
-              "active_recall"
+              "active_recall",
+              "matching",
+              "ordering",
+              "select_all",
+              "multi_blank"
             ]
           },
           "question": {
@@ -625,7 +629,11 @@
               "multiple_choice",
               "flashcard",
               "fill_in_blank",
-              "active_recall"
+              "active_recall",
+              "matching",
+              "ordering",
+              "select_all",
+              "multi_blank"
             ]
           },
           "rating": {
@@ -1124,7 +1132,7 @@
                   },
                   "answer": {
                     "type": "object",
-                    "description": "Exactly option_id, text, or rating depending on assigned type"
+                    "description": "Exactly one field based on the assigned type. Original formats use option_id, text, or rating strings. Matching, ordering, select-all, and multi-blank use string arrays under right_ids, item_ids, option_ids, and texts, respectively."
                   },
                   "response_time_ms": {
                     "type": "integer",

@@ -1,6 +1,7 @@
 from collections import defaultdict
 import logging
 from rest_framework.exceptions import APIException
+from exercises.types import STRUCTURED_TYPES
 from knowledge.models import Concept
 from recalls.models import RecallState, RecallReview
 from .rating import aggregate
@@ -55,7 +56,8 @@ def schedule_session(session, rows):
             concept_title=concepts[concept_id].title, rating=rating, reviewed_at=session.completed_at,
             previous_due_at=previous['next_review_at'] if previous else None, next_due_at=state.next_review_at,
             previous_scheduler_state=previous, new_scheduler_state=scheduler.snapshot(state),
-            scheduler_version=scheduler.VERSION, scheduler_config=config, evidence=evidence)
+            scheduler_version=scheduler.VERSION, scheduler_config=config, evidence=evidence,
+            rating_policy_version=2 if any(item['exercise_type'] in STRUCTURED_TYPES for item in evidence) else 1)
         updates.append({'concept_id': str(concept_id), 'concept_title': concepts[concept_id].title,
                         'rating': rating, 'next_review_at': state.next_review_at.isoformat()})
     return {'recall_updates': updates, 'recall_skips': skips}

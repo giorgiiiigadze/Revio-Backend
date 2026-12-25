@@ -249,8 +249,9 @@ Redis, vector search, exercises, or frontend changes are included.
 ## Step 4: automatic exercise generation
 
 Source processing now automatically generates exercises after committing knowledge.
-Four types are supported: `multiple_choice`, `flashcard`, `fill_in_blank`, and
-`active_recall`. The default collection contains one of each per concept.
+Automatic generation creates one each of `multiple_choice`, `flashcard`,
+`fill_in_blank`, and `active_recall` per concept by default. Updated clients can
+also [generate additional formats on demand](docs/practice.md#additional-exercise-formats).
 An Exercise has a UUID, concept foreign key (cascade deletion), type, question,
 strict JSON content/answer, explanation, difficulty, timestamps, and a normalized
 question hash with a database uniqueness constraint per concept. Ownership follows

@@ -1,5 +1,6 @@
-"""Policy v1: lowest eligible rating wins; assessments are never averaged."""
+"""The lowest eligible rating wins; assessments are never averaged."""
 import math
+from exercises.types import STRUCTURED_TYPES
 
 ORDER = ('again', 'hard', 'good', 'easy')
 
@@ -21,6 +22,14 @@ def attempt_rating(row):
                 or attempt.score != float(attempt.is_correct)):
             return None
         return 'good' if attempt.is_correct else 'again'
+    if kind in STRUCTURED_TYPES and attempt.evaluation_method == 'deterministic':
+        assessment = attempt.evaluation.get('assessment')
+        if assessment == 'correct' and attempt.is_correct is True and attempt.score == 1:
+            return 'good'
+        if assessment == 'partially_correct' and attempt.is_correct is False and 0 < attempt.score < 1:
+            return 'hard'
+        if assessment == 'incorrect' and attempt.is_correct is False and attempt.score == 0:
+            return 'again'
     if kind == 'active_recall' and attempt.evaluation_method == 'ai':
         assessment = attempt.evaluation.get('assessment')
         if assessment in ('incorrect', 'irrelevant') and attempt.score == 0:
